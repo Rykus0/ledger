@@ -193,9 +193,13 @@ consistent with it. When in doubt, look at an existing view.
 | `pnpm check`          | `svelte-check`                   | Svelte lint / diagnostics       |
 | `pnpm clean`          | `node scripts/clean.js`          | Delete `dist/`                  |
 | `pnpm reset-database` | `node scripts/reset-database.js` | Print IDB wipe instructions     |
+| `pnpm lint`           | `eslint`                         | Lint JS and Svelte              |
+| `pnpm format`         | `prettier`                       | format JS and Svelte            |
 
 Run `pnpm check` after any non-trivial change to catch Svelte issues before
 testing in the browser.
+
+Run `pnpm format` and `pnpm lint` after any code change to a `.svelte` or `.js file`
 
 ---
 
