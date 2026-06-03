@@ -18,23 +18,23 @@
         const rows = await parseCSVFile(file);
         const count = await importCSV(rows, file.name);
         status = `Imported ${count} transactions from ${file.name}.`;
-      } catch (e) {
-        status = `Error: ${e.message}`;
+      } catch (error) {
+        status = `Error: ${error.message}`;
       } finally {
         loading = false;
       }
     }
   }
 
-  function onDrop(e) {
-    e.preventDefault();
+  function onDrop(event) {
+    event.preventDefault();
     dragging = false;
-    handleFiles([...e.dataTransfer.files]);
+    handleFiles([...event.dataTransfer.files]);
   }
 
-  function onInput(e) {
-    handleFiles([...e.target.files]);
-    e.target.value = '';
+  function onInput(event) {
+    handleFiles([...event.target.files]);
+    event.target.value = '';
   }
 </script>
 
@@ -73,7 +73,7 @@
     {#if $uploads.length === 0}
       <p class="muted empty">No uploads yet.</p>
     {:else}
-      {#each [...$uploads].reverse() as up (up.id)}
+      {#each [...$uploads].toReversed() as up (up.id)}
         <div class="upload-row">
           <div>
             <span class="filename">{up.fileName}</span>

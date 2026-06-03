@@ -11,13 +11,13 @@
   $: if (chart && txs) update();
 
   function buildData(txs) {
-    const debits = Array(12).fill(0);
-    const credits = Array(12).fill(0);
+    const debits = Array.from({length: 12}).fill(0);
+    const credits = Array.from({length: 12}).fill(0);
     for (const tx of txs) {
       if (!tx.month) continue;
-      const i = tx.month - 1;
-      if (tx.type === 'DEBIT') debits[i] += tx.amount;
-      if (tx.type === 'CREDIT') credits[i] += tx.amount;
+      const index = tx.month - 1;
+      if (tx.type === 'DEBIT') debits[index] += tx.amount;
+      if (tx.type === 'CREDIT') credits[index] += tx.amount;
     }
     return { debits, credits };
   }

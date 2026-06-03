@@ -9,7 +9,7 @@
  *   2. Open DevTools (F12) → Console
  *   3. Paste and run:
  *
- *      import('/src/lib/db.js').then(m => m.clearAll()).then(() => console.log('Cleared!'))
+ *      import('/src/lib/database.js').then(m => m.clearAll()).then(() => console.log('Cleared!'))
  *
  * Or use the browser's DevTools → Application → IndexedDB → right-click "ledger" → Delete database
  */

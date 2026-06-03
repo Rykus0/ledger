@@ -10,7 +10,7 @@ export function parseCSVFile(file) {
       header: true,
       skipEmptyLines: true,
       complete: ({ data, errors }) => {
-        if (errors.length) {
+        if (errors.length > 0) {
           console.warn('CSV parse warnings:', errors);
         }
         resolve(data);

@@ -52,13 +52,13 @@ ledger/
 ├── README.md                    User-facing docs
 ├── scripts/
 │   ├── clean.js                 Deletes dist/
-│   └── reset-db.js              Prints IndexedDB wipe instructions
+│   └── reset-database.js              Prints IndexedDB wipe instructions
 └── src/
     ├── main.js                  Mounts App
     ├── app.css                  Global tokens & resets ONLY
     ├── App.svelte               Root shell — routing only
     ├── lib/
-    │   ├── db.js                ALL IndexedDB operations
+    │   ├── database.js                ALL IndexedDB operations
     │   ├── csv.js               PapaParse wrapper
     │   └── format.js            usd(), MONTHS, monthName()
     ├── stores/
@@ -95,8 +95,8 @@ new utility functions in `src/lib/`.
 | `tags`         | autoincrement | `by_tx`, `by_category`, `by_tx_cat` (unique compound) |
 | `uploads`      | autoincrement | —                                                     |
 
-**The only place that talks to IndexedDB is `src/lib/db.js`.**
-Components never import from `db.js` directly — they use `src/stores/data.js`.
+**The only place that talks to IndexedDB is `src/lib/database.js`.**
+Components never import from `database.js` directly — they use `src/stores/data.js`.
 
 ### Transaction shape (after `normalizeRow`)
 
@@ -120,12 +120,12 @@ Components never import from `db.js` directly — they use `src/stores/data.js`.
 
 If a new CSV column needs to be added, update **only** `normalizeRow()` in
 `data.js`. Do not change the IDB schema unless absolutely necessary — a schema
-version bump requires a migration in `db.js`.
+version bump requires a migration in `database.js`.
 
 ### Reactivity contract
 
 ```
-IndexedDB  ←→  db.js  ←→  data.js stores  ←→  components
+IndexedDB  ←→  database.js  ←→  data.js stores  ←→  components
 ```
 
 - **Read path:** components subscribe to Svelte stores (`$transactions`,
@@ -185,14 +185,14 @@ consistent with it. When in doubt, look at an existing view.
 
 ## Available pnpm scripts
 
-| Script          | Command                    | What it does                    |
-| --------------- | -------------------------- | ------------------------------- |
-| `pnpm dev`      | `vite`                     | Dev server on :5173, auto-opens |
-| `pnpm build`    | `vite build`               | Production build → `dist/`      |
-| `pnpm preview`  | `vite preview --open`      | Serve production build locally  |
-| `pnpm check`    | `svelte-check`             | Svelte lint / diagnostics       |
-| `pnpm clean`    | `node scripts/clean.js`    | Delete `dist/`                  |
-| `pnpm reset-db` | `node scripts/reset-db.js` | Print IDB wipe instructions     |
+| Script                | Command                          | What it does                    |
+| --------------------- | -------------------------------- | ------------------------------- |
+| `pnpm dev`            | `vite`                           | Dev server on :5173, auto-opens |
+| `pnpm build`          | `vite build`                     | Production build → `dist/`      |
+| `pnpm preview`        | `vite preview --open`            | Serve production build locally  |
+| `pnpm check`          | `svelte-check`                   | Svelte lint / diagnostics       |
+| `pnpm clean`          | `node scripts/clean.js`          | Delete `dist/`                  |
+| `pnpm reset-database` | `node scripts/reset-database.js` | Print IDB wipe instructions     |
 
 Run `pnpm check` after any non-trivial change to catch Svelte issues before
 testing in the browser.
@@ -223,10 +223,10 @@ to handle it is `normalizeRow()` in `data.js` — not anywhere else.
 - **Read the file you are editing before editing it.** Never assume content.
 - **Follow the existing pattern** in the nearest similar file. Consistency
   beats cleverness.
-- **Use the store layer.** Components talk to `data.js`, not `db.js`.
+- **Use the store layer.** Components talk to `data.js`, not `database.js`.
 - **Preserve the `loadAll()` contract.** After any write, stores must reflect
   the new state. Either call `loadAll()` or update the specific store.
-- **Keep `db.js` pure.** It only does IDB operations. No business logic,
+- **Keep `database.js` pure.** It only does IDB operations. No business logic,
   no formatting, no Svelte imports.
 - **Use CSS variables.** Every color and spacing value should trace back to
   `app.css`.
@@ -238,11 +238,11 @@ to handle it is `normalizeRow()` in `data.js` — not anywhere else.
 - Do not install new dependencies without flagging it first and getting
   confirmation. Four runtime deps is a feature, not a limitation to fix.
 - Do not use `localStorage` or `sessionStorage`. IndexedDB is the data layer.
-- Do not write to `db.js` from a component. Always go through `data.js`.
+- Do not write to `database.js` from a component. Always go through `data.js`.
 - Do not add a router library. Routing is a single `writable` in `nav.js`.
 - Do not add a backend, server, or API. This app is intentionally client-only.
 - Do not change the IDB schema version without a full migration path in
-  `db.js` (the `upgrade` callback handles versioned upgrades).
+  `database.js` (the `upgrade` callback handles versioned upgrades).
 - Do not add a component to `components/ui/` without a clear reuse case —
   the folder exists for future shared primitives but is intentionally empty.
 - Do not use TypeScript. The project is plain JS.
@@ -265,7 +265,7 @@ to handle it is `normalizeRow()` in `data.js` — not anywhere else.
 
 ### When modifying the IDB schema
 
-- Bump `DB_VERSION` in `db.js`
+- Bump `DB_VERSION` in `database.js`
 - Add a new `else if (oldVersion < N)` block inside `upgrade()` to migrate
   existing data rather than wiping it
 - Document what changed and why in a comment above the version bump

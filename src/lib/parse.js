@@ -19,7 +19,9 @@ export function parseCSV(file, uploadId) {
       skipEmptyLines: true,
       transformHeader: (h) => h.trim(),
       complete({ data, errors }) {
-        const parseErrors = errors.map((e) => `Row ${e.row}: ${e.message}`);
+        const parseErrors = errors.map(
+          (error) => `Row ${error.row}: ${error.message}`
+        );
         const rows = [];
         for (const raw of data) {
           const row = normalizeRow(raw, uploadId);
@@ -27,16 +29,16 @@ export function parseCSV(file, uploadId) {
         }
         resolve({ rows, errors: parseErrors });
       },
-      error(err) {
-        resolve({ rows: [], errors: [err.message] });
+      error(error) {
+        resolve({ rows: [], errors: [error.message] });
       },
     });
   });
 }
 
-function parseAmount(str) {
-  if (!str || str.trim() === '') return null;
-  return parseFloat(str.replace(/[$,]/g, '')) || null;
+function parseAmount(string_) {
+  if (!string_ || string_.trim() === '') return null;
+  return Number.parseFloat(string_.replaceAll(/[$,]/g, '')) || null;
 }
 
 function normalizeRow(raw, uploadId) {
@@ -44,18 +46,18 @@ function normalizeRow(raw, uploadId) {
   const get = (candidates) => {
     for (const k of candidates) {
       const found = Object.keys(raw).find(
-        (h) => h.toLowerCase().replace(/\s+/g, '') === k
+        (h) => h.toLowerCase().replaceAll(/\s+/g, '') === k
       );
       if (found) return raw[found]?.trim() ?? '';
     }
     return '';
   };
 
-  const dateStr = get(['date']);
-  if (!dateStr) return null;
+  const dateString = get(['date']);
+  if (!dateString) return null;
 
-  const date = new Date(dateStr);
-  if (isNaN(date)) return null;
+  const date = new Date(dateString);
+  if (Number.isNaN(date)) return null;
 
   const debit = parseAmount(get(['debit']));
   const credit = parseAmount(get(['credit']));

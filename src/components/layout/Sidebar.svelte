@@ -11,12 +11,12 @@
   ];
 
   const years = [2025, 2024, 2023];
-  const months = MONTHS.slice(1).map((name, i) => ({ num: i + 1, name }));
+  const months = MONTHS.slice(1).map((name, index) => ({ num: index + 1, name }));
 </script>
 
 <aside>
   <nav>
-    {#each navItems as item}
+    {#each navItems as item (item.id)}
       <button
         class="nav-btn"
         class:active={$view === item.id}
@@ -34,7 +34,7 @@
       class:active={$filterYear === null}
       on:click={() => filterYear.set(null)}>All</button
     >
-    {#each years as y}
+    {#each years as y (y)}
       <button
         class="chip"
         class:active={$filterYear === y}
@@ -48,7 +48,7 @@
       class:active={$filterMonth === null}
       on:click={() => filterMonth.set(null)}>All</button
     >
-    {#each months as m}
+    {#each months as m (m.num)}
       <button
         class="chip"
         class:active={$filterMonth === m.num}

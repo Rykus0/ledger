@@ -1,6 +1,6 @@
 <script>
   import { filteredTxs, categories, tags, summary } from '../../stores/data.js';
-  import { usd, monthName } from '../../lib/format.js';
+  import { usd } from '../../lib/format.js';
   import SpendingByMonth from '../charts/SpendingByMonth.svelte';
   import SpendingByCategory from '../charts/SpendingByCategory.svelte';
 
@@ -13,7 +13,7 @@
       map[key] = (map[key] || 0) + tx.amount;
     }
     return Object.entries(map)
-      .sort((a, b) => b[1] - a[1])
+      .toSorted((a, b) => b[1] - a[1])
       .slice(0, 10);
   })();
 </script>
@@ -62,7 +62,7 @@
     <table>
       <thead><tr><th>Description</th><th class="r">Amount</th></tr></thead>
       <tbody>
-        {#each topMerchants as [desc, amt]}
+        {#each topMerchants as [desc, amt] (desc)}
           <tr>
             <td class="desc">{desc}</td>
             <td class="r debit">{usd(amt)}</td>

@@ -6,11 +6,11 @@ import {
   getUploads,
   insertTransactions,
   logUpload,
-  deleteUpload as dbDeleteUpload,
-  addCategory as dbAddCategory,
-  deleteCategory as dbDeleteCategory,
-  tagTransaction as dbTag,
-  untagTransaction as dbUntag,
+  deleteUpload as databaseDeleteUpload,
+  addCategory as databaseAddCategory,
+  deleteCategory as databaseDeleteCategory,
+  tagTransaction as databaseTag,
+  untagTransaction as databaseUntag,
   clearAll,
 } from '../lib/db.js';
 
@@ -75,49 +75,49 @@ function normalizeRow(r, uploadId) {
   // Webster CSV columns: Date, ReferenceNo., Type, Description, Debit, Credit, CheckNumber, Balance
   const rawDate = r['Date'] || '';
   const d = new Date(rawDate);
-  const amount = parseFloat(r['Debit'] || r['Credit'] || 0);
+  const amount = Number.parseFloat(r['Debit'] || r['Credit'] || 0);
   return {
     uploadId,
     date: rawDate,
-    year: isNaN(d) ? null : d.getFullYear(),
-    month: isNaN(d) ? null : d.getMonth() + 1, // 1-indexed
+    year: Number.isNaN(d) ? null : d.getFullYear(),
+    month: Number.isNaN(d) ? null : d.getMonth() + 1, // 1-indexed
     type: (r['Type'] || '').toUpperCase(),
     description: (r['Description'] || '').trim(),
     amount: Math.abs(amount),
-    debit: parseFloat(r['Debit'] || 0) || 0,
-    credit: parseFloat(r['Credit'] || 0) || 0,
+    debit: Number.parseFloat(r['Debit'] || 0) || 0,
+    credit: Number.parseFloat(r['Credit'] || 0) || 0,
     checkNumber: r['CheckNumber'] || null,
-    balance: parseFloat(r['Balance'] || 0) || 0,
+    balance: Number.parseFloat(r['Balance'] || 0) || 0,
     refNo: r['ReferenceNo.'] || null,
   };
 }
 
 // ── Upload Management ────────────────────────────────────────────────
 export async function removeUpload(uploadId) {
-  await dbDeleteUpload(uploadId);
+  await databaseDeleteUpload(uploadId);
   await loadAll();
 }
 
 // ── Categories ───────────────────────────────────────────────────────
 export async function addCategory(name, color) {
-  await dbAddCategory(name, color);
+  await databaseAddCategory(name, color);
   await loadAll();
 }
 
 export async function removeCategory(id) {
-  await dbDeleteCategory(id);
+  await databaseDeleteCategory(id);
   await loadAll();
 }
 
 // ── Tagging ──────────────────────────────────────────────────────────
 export async function tagTx(txId, categoryId) {
-  await dbTag(txId, categoryId);
+  await databaseTag(txId, categoryId);
   const all = await getAllTags();
   tags.set(all);
 }
 
 export async function untagTx(txId, categoryId) {
-  await dbUntag(txId, categoryId);
+  await databaseUntag(txId, categoryId);
   const all = await getAllTags();
   tags.set(all);
 }

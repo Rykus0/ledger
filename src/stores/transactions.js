@@ -2,7 +2,7 @@
  * transactions.js — reactive store wrapping IndexedDB reads
  */
 import { writable, derived } from 'svelte/store';
-import { getTransactions, getAllTags, getCategories } from '../lib/db.js';
+import { getTransactions, getAllTags, getCategories } from '../lib/database.js';
 
 export const allTransactions = writable([]);
 export const allTags = writable([]);

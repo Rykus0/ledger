@@ -5,7 +5,7 @@
     logUpload,
     getUploads,
     deleteUploadData,
-  } from '../../lib/db.js';
+  } from '../../lib/database.js';
   import { refresh } from '../../stores/transactions.js';
   import { fmtDate } from '../../lib/format.js';
   import { onMount } from 'svelte';
@@ -40,10 +40,10 @@
     loading = false;
   }
 
-  function onDrop(e) {
-    e.preventDefault();
+  function onDrop(event) {
+    event.preventDefault();
     dragging = false;
-    const file = e.dataTransfer.files[0];
+    const file = event.dataTransfer.files[0];
     handleFile(file);
   }
 
@@ -78,7 +78,7 @@
       <input
         type="file"
         accept=".csv"
-        on:change={(e) => handleFile(e.target.files[0])}
+        on:change={(event) => handleFile(event.target.files[0])}
       />
     </label>
     <p class="hint">Webster Bank CSV export format</p>
@@ -100,7 +100,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each uploads as u}
+        {#each uploads as u (u.id)}
           <tr>
             <td>{u.fileName}</td>
             <td class="muted">{fmtDate(u.uploadedAt?.slice(0, 10))}</td>

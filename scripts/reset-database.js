@@ -1,5 +1,5 @@
 /**
- * reset-db.js
+ * reset-database.js
  * -----------
  * This is a browser-side operation (IndexedDB lives in the browser).
  * Run this script from the browser console, or open the app and call

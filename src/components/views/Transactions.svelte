@@ -23,11 +23,7 @@
   }
 
   async function toggleTag(txId, catId, $tags) {
-    if (isTagged(txId, catId, $tags)) {
-      await untagTx(txId, catId);
-    } else {
-      await tagTx(txId, catId);
-    }
+    await (isTagged(txId, catId, $tags) ? untagTx(txId, catId) : tagTx(txId, catId));
   }
 </script>
 
@@ -82,7 +78,7 @@
             <td class="r muted">{usd(tx.balance)}</td>
             <td>
               <div class="tag-cell">
-                {#each txCats as cat}
+                {#each txCats as cat (cat.id)}
                   <span
                     class="tag"
                     style="border-color:{cat.color};color:{cat.color}"
@@ -101,7 +97,7 @@
                     Assign categories:
                   </p>
                   <div class="cat-toggles">
-                    {#each $categories as cat}
+                    {#each $categories as cat (cat.id)}
                       <button
                         class="cat-btn"
                         class:on={isTagged(tx.id, cat.id, $tags)}
