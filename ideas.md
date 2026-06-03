@@ -20,13 +20,10 @@
 
 ## Filters
 
-- Filter by category (include/exclude) - including uncategorized
-  - All
-  - Uncategorized
-  - (each category)
 - Dynamic date filters based on existing data
 - Add filter (checkbox style) for excluding; mostly for vendor, category
   - Ignore internal transfers (other transactions/categories)
+- Exclusionary filters (not just include)
 
 ## Enhanced data
 
