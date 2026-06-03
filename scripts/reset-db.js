@@ -18,4 +18,4 @@ To reset the Ledger database:
 
 Or paste this in the browser console:
   indexedDB.deleteDatabase('ledger'); location.reload();
-`)
+`);
