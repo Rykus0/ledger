@@ -1,17 +1,17 @@
 <script>
-  import { view, navigate } from '../../stores/nav.js'
-  import { filterYear, filterMonth } from '../../stores/data.js'
-  import { MONTHS } from '../../lib/format.js'
+  import { view, navigate } from '../../stores/nav.js';
+  import { filterYear, filterMonth } from '../../stores/data.js';
+  import { MONTHS } from '../../lib/format.js';
 
   const navItems = [
-    { id: 'dashboard',    label: 'Overview'      },
-    { id: 'transactions', label: 'Transactions'  },
-    { id: 'categories',   label: 'Categories'    },
-    { id: 'uploads',      label: 'Data / Uploads'},
-  ]
+    { id: 'dashboard', label: 'Overview' },
+    { id: 'transactions', label: 'Transactions' },
+    { id: 'categories', label: 'Categories' },
+    { id: 'uploads', label: 'Data / Uploads' },
+  ];
 
-  const years  = [2025, 2024, 2023]
-  const months = MONTHS.slice(1).map((name, i) => ({ num: i + 1, name }))
+  const years = [2025, 2024, 2023];
+  const months = MONTHS.slice(1).map((name, i) => ({ num: i + 1, name }));
 </script>
 
 <aside>
@@ -29,15 +29,31 @@
 
   <div class="filters">
     <p class="filter-label">Year</p>
-    <button class="chip" class:active={$filterYear === null} on:click={() => filterYear.set(null)}>All</button>
+    <button
+      class="chip"
+      class:active={$filterYear === null}
+      on:click={() => filterYear.set(null)}>All</button
+    >
     {#each years as y}
-      <button class="chip" class:active={$filterYear === y} on:click={() => filterYear.set(y)}>{y}</button>
+      <button
+        class="chip"
+        class:active={$filterYear === y}
+        on:click={() => filterYear.set(y)}>{y}</button
+      >
     {/each}
 
     <p class="filter-label" style="margin-top: var(--s4)">Month</p>
-    <button class="chip" class:active={$filterMonth === null} on:click={() => filterMonth.set(null)}>All</button>
+    <button
+      class="chip"
+      class:active={$filterMonth === null}
+      on:click={() => filterMonth.set(null)}>All</button
+    >
     {#each months as m}
-      <button class="chip" class:active={$filterMonth === m.num} on:click={() => filterMonth.set(m.num)}>{m.name}</button>
+      <button
+        class="chip"
+        class:active={$filterMonth === m.num}
+        on:click={() => filterMonth.set(m.num)}>{m.name}</button
+      >
     {/each}
   </div>
 </aside>
@@ -53,7 +69,12 @@
     overflow-y: auto;
     padding: var(--s4) 0;
   }
-  nav { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--s3); }
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 var(--s3);
+  }
   .nav-btn {
     text-align: left;
     padding: var(--s2) var(--s3);
@@ -64,10 +85,18 @@
     font-size: 12px;
     cursor: pointer;
     border-radius: var(--radius);
-    transition: background 0.15s, color 0.15s;
+    transition:
+      background 0.15s,
+      color 0.15s;
   }
-  .nav-btn:hover { background: var(--paper-rule); color: var(--ink); }
-  .nav-btn.active { background: var(--ink); color: var(--paper); }
+  .nav-btn:hover {
+    background: var(--paper-rule);
+    color: var(--ink);
+  }
+  .nav-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+  }
 
   .filters {
     margin-top: var(--s5);
@@ -95,6 +124,13 @@
     cursor: pointer;
     border-radius: var(--radius);
   }
-  .chip:hover { border-color: var(--ink-muted); color: var(--ink); }
-  .chip.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .chip:hover {
+    border-color: var(--ink-muted);
+    color: var(--ink);
+  }
+  .chip.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
 </style>

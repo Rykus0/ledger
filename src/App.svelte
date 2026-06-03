@@ -1,17 +1,17 @@
 <script>
-  import { onMount } from 'svelte'
-  import { view } from './stores/nav.js'
-  import { loadAll } from './stores/data.js'
+  import { onMount } from 'svelte';
+  import { view } from './stores/nav.js';
+  import { loadAll } from './stores/data.js';
 
-  import Header   from './components/layout/Header.svelte'
-  import Sidebar  from './components/layout/Sidebar.svelte'
+  import Header from './components/layout/Header.svelte';
+  import Sidebar from './components/layout/Sidebar.svelte';
 
-  import Dashboard    from './components/views/Dashboard.svelte'
-  import Transactions from './components/views/Transactions.svelte'
-  import Categories   from './components/views/Categories.svelte'
-  import Uploads      from './components/views/Uploads.svelte'
+  import Dashboard from './components/views/Dashboard.svelte';
+  import Transactions from './components/views/Transactions.svelte';
+  import Categories from './components/views/Categories.svelte';
+  import Uploads from './components/views/Uploads.svelte';
 
-  onMount(() => loadAll())
+  onMount(() => loadAll());
 </script>
 
 <Header />

@@ -1,6 +1,6 @@
 <script>
-  import { summary } from '../../stores/data.js'
-  import { usd } from '../../lib/format.js'
+  import { summary } from '../../stores/data.js';
+  import { usd } from '../../lib/format.js';
 </script>
 
 <header>
@@ -38,10 +38,22 @@
     gap: var(--s3);
     font-size: 12px;
   }
-  .sep { color: var(--rule); }
-  .net { font-weight: 500; }
-  .net.neg { color: var(--accent-debit); }
-  .credit { color: var(--accent-credit); }
-  .debit  { color: var(--accent-debit); }
-  .count  { font-size: 11px; }
+  .sep {
+    color: var(--rule);
+  }
+  .net {
+    font-weight: 500;
+  }
+  .net.neg {
+    color: var(--accent-debit);
+  }
+  .credit {
+    color: var(--accent-credit);
+  }
+  .debit {
+    color: var(--accent-debit);
+  }
+  .count {
+    font-size: 11px;
+  }
 </style>
