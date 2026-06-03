@@ -1,21 +1,29 @@
 <script>
-  import { categories, tags, filteredTxs, addCategory, removeCategory } from '../../stores/data.js'
-  import { usd } from '../../lib/format.js'
+  import {
+    categories,
+    tags,
+    filteredTxs,
+    addCategory,
+    removeCategory,
+  } from '../../stores/data.js';
+  import { usd } from '../../lib/format.js';
 
-  let name  = ''
-  let color = '#2a4a7f'
+  let name = '';
+  let color = '#2a4a7f';
 
   async function create() {
-    if (!name.trim()) return
-    await addCategory(name.trim(), color)
-    name = ''
+    if (!name.trim()) return;
+    await addCategory(name.trim(), color);
+    name = '';
   }
 
   function spendForCategory(catId, $tags, $txs) {
-    const taggedIds = new Set($tags.filter(t => t.categoryId === catId).map(t => t.txId))
+    const taggedIds = new Set(
+      $tags.filter((t) => t.categoryId === catId).map((t) => t.txId)
+    );
     return $txs
-      .filter(tx => taggedIds.has(tx.id) && tx.type === 'DEBIT')
-      .reduce((s, tx) => s + tx.amount, 0)
+      .filter((tx) => taggedIds.has(tx.id) && tx.type === 'DEBIT')
+      .reduce((s, tx) => s + tx.amount, 0);
   }
 </script>
 
@@ -36,8 +44,12 @@
       <div class="cat-row">
         <span class="swatch" style="background:{cat.color}"></span>
         <span class="cat-name">{cat.name}</span>
-        <span class="cat-spend muted">{usd(spendForCategory(cat.id, $tags, $filteredTxs))} spent</span>
-        <button class="del" on:click={() => removeCategory(cat.id)}>Remove</button>
+        <span class="cat-spend muted"
+          >{usd(spendForCategory(cat.id, $tags, $filteredTxs))} spent</span
+        >
+        <button class="del" on:click={() => removeCategory(cat.id)}
+          >Remove</button
+        >
       </div>
     {/each}
     {#if $categories.length === 0}
@@ -47,8 +59,15 @@
 </div>
 
 <style>
-  .categories { display: flex; flex-direction: column; gap: var(--s5); max-width: 600px; }
-  h2 { font-size: 2rem; }
+  .categories {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+    max-width: 600px;
+  }
+  h2 {
+    font-size: 2rem;
+  }
 
   .create-form {
     display: flex;
@@ -70,9 +89,23 @@
     border-radius: var(--radius);
     outline: none;
   }
-  .name-input:focus { border-color: var(--ink-muted); }
-  .color-wrap { display: flex; align-items: center; gap: var(--s2); cursor: pointer; font-size: 11px; }
-  .color-wrap input[type=color] { width: 28px; height: 28px; border: none; background: none; cursor: pointer; }
+  .name-input:focus {
+    border-color: var(--ink-muted);
+  }
+  .color-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    cursor: pointer;
+    font-size: 11px;
+  }
+  .color-wrap input[type='color'] {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
   .btn-primary {
     padding: var(--s2) var(--s4);
     background: var(--ink);
@@ -83,9 +116,15 @@
     cursor: pointer;
     border-radius: var(--radius);
   }
-  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:hover {
+    opacity: 0.85;
+  }
 
-  .cat-list { display: flex; flex-direction: column; gap: var(--s2); }
+  .cat-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
   .cat-row {
     display: flex;
     align-items: center;
@@ -94,9 +133,18 @@
     border: 1px solid var(--rule);
     border-radius: var(--radius);
   }
-  .swatch { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
-  .cat-name { flex: 1; }
-  .cat-spend { font-size: 11px; }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .cat-name {
+    flex: 1;
+  }
+  .cat-spend {
+    font-size: 11px;
+  }
   .del {
     padding: 2px var(--s3);
     border: 1px solid var(--rule);
@@ -107,6 +155,11 @@
     cursor: pointer;
     border-radius: var(--radius);
   }
-  .del:hover { background: #fdf0ed; }
-  .empty { padding: var(--s4); font-size: 12px; }
+  .del:hover {
+    background: #fdf0ed;
+  }
+  .empty {
+    padding: var(--s4);
+    font-size: 12px;
+  }
 </style>

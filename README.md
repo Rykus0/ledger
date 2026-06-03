@@ -11,14 +11,14 @@ pnpm dev          # opens http://localhost:5173
 
 ## Scripts
 
-| Command          | What it does                            |
-|------------------|-----------------------------------------|
-| `pnpm dev`       | Start Vite dev server (auto-opens app)  |
-| `pnpm build`     | Build for production into `dist/`       |
-| `pnpm preview`   | Serve the production build locally      |
-| `pnpm check`     | Svelte type / lint check                |
-| `pnpm clean`     | Delete `dist/`                          |
-| `pnpm reset-db`  | Print instructions to wipe IndexedDB    |
+| Command         | What it does                           |
+| --------------- | -------------------------------------- |
+| `pnpm dev`      | Start Vite dev server (auto-opens app) |
+| `pnpm build`    | Build for production into `dist/`      |
+| `pnpm preview`  | Serve the production build locally     |
+| `pnpm check`    | Svelte type / lint check               |
+| `pnpm clean`    | Delete `dist/`                         |
+| `pnpm reset-db` | Print instructions to wipe IndexedDB   |
 
 ## CSV format
 
@@ -35,7 +35,7 @@ Upload files via the **Data / Uploads** view. Multiple files can be uploaded and
 ```
 src/
   lib/
-    db.js          IndexedDB layer (idb)
+    database.js          IndexedDB layer (idb)
     csv.js         PapaParse wrapper
     format.js      Currency / date helpers
   stores/
@@ -58,13 +58,16 @@ src/
   app.css
 scripts/
   clean.js
-  reset-db.js
+  reset-database.js
 ```
 
 ## Resetting data
 
 Open the browser console and run:
+
 ```js
-indexedDB.deleteDatabase('ledger'); location.reload();
+indexedDB.deleteDatabase('ledger');
+location.reload();
 ```
+
 Or use DevTools → Application → IndexedDB → right-click → Delete database.

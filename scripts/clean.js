@@ -1,18 +1,18 @@
-import { rm } from 'fs/promises'
-import { fileURLToPath } from 'url'
-import { dirname, join } from 'path'
+import { rm } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const root = join(__dirname, '..')
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(__dirname, '..');
 
-const targets = ['dist']
+const targets = ['dist'];
 
 for (const t of targets) {
   try {
-    await rm(join(root, t), { recursive: true, force: true })
-    console.log(`Removed: ${t}`)
+    await rm(path.join(root, t), { recursive: true, force: true });
+    console.log(`Removed: ${t}`);
   } catch {
     // already gone
   }
 }
-console.log('Clean done.')
+console.log('Clean done.');

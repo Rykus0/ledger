@@ -1,4 +1,4 @@
-import Papa from 'papaparse'
+import Papa from 'papaparse';
 
 /**
  * Parse a File object into an array of row objects.
@@ -10,12 +10,12 @@ export function parseCSVFile(file) {
       header: true,
       skipEmptyLines: true,
       complete: ({ data, errors }) => {
-        if (errors.length) {
-          console.warn('CSV parse warnings:', errors)
+        if (errors.length > 0) {
+          console.warn('CSV parse warnings:', errors);
         }
-        resolve(data)
+        resolve(data);
       },
       error: reject,
-    })
-  })
+    });
+  });
 }

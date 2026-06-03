@@ -6,14 +6,14 @@
     searchQuery,
     tagTx,
     untagTx,
-  } from "../../stores/data.js";
-  import { usd } from "../../lib/format.js";
+  } from '../../stores/data.js';
+  import { usd } from '../../lib/format.js';
 
   let selectedTx = null;
 
   function getCatsForTx(txId, $tags, $cats) {
     const catIds = new Set(
-      $tags.filter((t) => t.txId === txId).map((t) => t.categoryId),
+      $tags.filter((t) => t.txId === txId).map((t) => t.categoryId)
     );
     return $cats.filter((c) => catIds.has(c.id));
   }
@@ -23,11 +23,7 @@
   }
 
   async function toggleTag(txId, catId, $tags) {
-    if (isTagged(txId, catId, $tags)) {
-      await untagTx(txId, catId);
-    } else {
-      await tagTx(txId, catId);
-    }
+    await (isTagged(txId, catId, $tags) ? untagTx(txId, catId) : tagTx(txId, catId));
   }
 </script>
 
@@ -66,23 +62,23 @@
             <td>
               <span
                 class="badge"
-                class:debit={tx.type === "DEBIT"}
-                class:credit={tx.type === "CREDIT"}
+                class:debit={tx.type === 'DEBIT'}
+                class:credit={tx.type === 'CREDIT'}
               >
                 {tx.type}
               </span>
             </td>
             <td
               class="r"
-              class:debit={tx.type === "DEBIT"}
-              class:credit={tx.type === "CREDIT"}
+              class:debit={tx.type === 'DEBIT'}
+              class:credit={tx.type === 'CREDIT'}
             >
-              {tx.type === "DEBIT" ? "−" : "+"}{usd(tx.amount)}
+              {tx.type === 'DEBIT' ? '−' : '+'}{usd(tx.amount)}
             </td>
             <td class="r muted">{usd(tx.balance)}</td>
             <td>
               <div class="tag-cell">
-                {#each txCats as cat}
+                {#each txCats as cat (cat.id)}
                   <span
                     class="tag"
                     style="border-color:{cat.color};color:{cat.color}"
@@ -97,14 +93,11 @@
             <tr class="detail-row">
               <td colspan="6">
                 <div class="detail">
-                  <p
-                    class="muted"
-                    style="margin-bottom: var(--s3)"
-                  >
+                  <p class="muted" style="margin-bottom: var(--s3)">
                     Assign categories:
                   </p>
                   <div class="cat-toggles">
-                    {#each $categories as cat}
+                    {#each $categories as cat (cat.id)}
                       <button
                         class="cat-btn"
                         class:on={isTagged(tx.id, cat.id, $tags)}
