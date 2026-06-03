@@ -1,0 +1,148 @@
+<script>
+  import { uploads, importCSV, removeUpload } from '../../stores/data.js'
+  import { parseCSVFile } from '../../lib/csv.js'
+
+  let dragging = false
+  let status   = ''
+  let loading  = false
+
+  async function handleFiles(files) {
+    for (const file of files) {
+      if (!file.name.endsWith('.csv')) { status = 'Only CSV files are supported.'; continue }
+      loading = true
+      status  = `Parsing ${file.name}…`
+      try {
+        const rows  = await parseCSVFile(file)
+        const count = await importCSV(rows, file.name)
+        status = `Imported ${count} transactions from ${file.name}.`
+      } catch (e) {
+        status = `Error: ${e.message}`
+      } finally {
+        loading = false
+      }
+    }
+  }
+
+  function onDrop(e) {
+    e.preventDefault()
+    dragging = false
+    handleFiles([...e.dataTransfer.files])
+  }
+
+  function onInput(e) {
+    handleFiles([...e.target.files])
+    e.target.value = ''
+  }
+</script>
+
+<div class="uploads">
+  <h2>Data &amp; Uploads</h2>
+
+  <!-- Drop zone -->
+  <div
+    class="drop-zone"
+    class:dragging
+    on:dragover|preventDefault={() => dragging = true}
+    on:dragleave={() => dragging = false}
+    on:drop={onDrop}
+  >
+    <p class="drop-label">Drop a CSV file here</p>
+    <p class="muted" style="font-size:11px">or</p>
+    <label class="file-btn">
+      Browse…
+      <input type="file" accept=".csv" multiple on:change={onInput} class="sr-only" />
+    </label>
+  </div>
+
+  {#if status}
+    <p class="status" class:loading>{status}</p>
+  {/if}
+
+  <!-- Upload history -->
+  <div class="upload-list">
+    <h3>Upload History</h3>
+    {#if $uploads.length === 0}
+      <p class="muted empty">No uploads yet.</p>
+    {:else}
+      {#each [...$uploads].reverse() as up (up.id)}
+        <div class="upload-row">
+          <div>
+            <span class="filename">{up.fileName}</span>
+            <span class="muted" style="font-size:11px"> — {up.rowCount} rows — {new Date(up.uploadedAt).toLocaleString()}</span>
+          </div>
+          <button class="del" on:click={() => removeUpload(up.id)}>Remove</button>
+        </div>
+      {/each}
+    {/if}
+  </div>
+</div>
+
+<style>
+  .uploads { display: flex; flex-direction: column; gap: var(--s5); max-width: 680px; }
+  h2 { font-size: 2rem; }
+  h3 { font-size: 1.1rem; margin-bottom: var(--s3); }
+
+  .drop-zone {
+    border: 2px dashed var(--rule);
+    border-radius: var(--radius);
+    padding: var(--s7) var(--s5);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s3);
+    transition: border-color 0.2s, background 0.2s;
+    cursor: default;
+  }
+  .drop-zone.dragging {
+    border-color: var(--accent-tag);
+    background: #edf0f7;
+  }
+  .drop-label { font-family: var(--font-display); font-size: 1.2rem; color: var(--ink-muted); }
+
+  .file-btn {
+    padding: var(--s2) var(--s5);
+    border: 1px solid var(--ink);
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: var(--radius);
+    transition: background 0.15s;
+  }
+  .file-btn:hover { background: var(--ink); color: var(--paper); }
+
+  .status {
+    font-size: 12px;
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper-warm);
+  }
+  .status.loading { color: var(--ink-muted); }
+
+  .upload-list { display: flex; flex-direction: column; gap: var(--s2); }
+  .upload-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .filename { font-weight: 500; }
+  .del {
+    padding: 2px var(--s3);
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--accent-debit);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    border-radius: var(--radius);
+  }
+  .del:hover { background: #fdf0ed; }
+  .empty { font-size: 12px; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; }
+</style>

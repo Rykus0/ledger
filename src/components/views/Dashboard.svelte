@@ -1,0 +1,106 @@
+<script>
+  import { filteredTxs, categories, tags, summary } from '../../stores/data.js'
+  import { usd, monthName } from '../../lib/format.js'
+  import SpendingByMonth  from '../charts/SpendingByMonth.svelte'
+  import SpendingByCategory from '../charts/SpendingByCategory.svelte'
+
+  // Top 10 merchants by spend
+  $: topMerchants = (() => {
+    const map = {}
+    for (const tx of $filteredTxs) {
+      if (tx.type !== 'DEBIT') continue
+      const key = tx.description.slice(0, 40)
+      map[key] = (map[key] || 0) + tx.amount
+    }
+    return Object.entries(map)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+  })()
+</script>
+
+<div class="dashboard">
+  <h2>Overview</h2>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <span class="kpi-label">Total In</span>
+      <span class="kpi-val credit">{usd($summary.credits)}</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Total Out</span>
+      <span class="kpi-val debit">{usd($summary.debits)}</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Net</span>
+      <span class="kpi-val" class:credit={$summary.net >= 0} class:debit={$summary.net < 0}>
+        {usd($summary.net)}
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Transactions</span>
+      <span class="kpi-val">{$summary.count}</span>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-box wide">
+      <h3>Monthly Spending</h3>
+      <SpendingByMonth txs={$filteredTxs} />
+    </div>
+    <div class="chart-box">
+      <h3>By Category</h3>
+      <SpendingByCategory txs={$filteredTxs} cats={$categories} tags={$tags} />
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Top Merchants</h3>
+    <table>
+      <thead><tr><th>Description</th><th class="r">Amount</th></tr></thead>
+      <tbody>
+        {#each topMerchants as [desc, amt]}
+          <tr>
+            <td class="desc">{desc}</td>
+            <td class="r debit">{usd(amt)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+  .dashboard { display: flex; flex-direction: column; gap: var(--s6); max-width: 1100px; }
+  h2 { font-size: 2rem; margin-bottom: var(--s2); }
+  h3 { font-size: 1.1rem; margin-bottom: var(--s3); }
+
+  .kpi-row { display: flex; gap: var(--s4); flex-wrap: wrap; }
+  .kpi {
+    flex: 1;
+    min-width: 140px;
+    padding: var(--s4);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+  }
+  .kpi-label { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .kpi-val   { font-size: 1.4rem; font-family: var(--font-display); }
+
+  .charts-row { display: flex; gap: var(--s4); flex-wrap: wrap; }
+  .chart-box {
+    flex: 1;
+    min-width: 280px;
+    padding: var(--s4);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .chart-box.wide { flex: 2; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: var(--s2) var(--s3); text-align: left; border-bottom: 1px solid var(--paper-rule); }
+  th { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); }
+  .r { text-align: right; }
+  .desc { max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
