@@ -11,8 +11,8 @@
   $: if (chart && txs) update();
 
   function buildData(txs) {
-    const debits = Array.from({length: 12}).fill(0);
-    const credits = Array.from({length: 12}).fill(0);
+    const debits = Array.from({ length: 12 }).fill(0);
+    const credits = Array.from({ length: 12 }).fill(0);
     for (const tx of txs) {
       if (!tx.month) continue;
       const index = tx.month - 1;

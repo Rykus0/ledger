@@ -12,7 +12,7 @@ import {
   tagTransaction as databaseTag,
   untagTransaction as databaseUntag,
   clearAll,
-} from '../lib/db.js';
+} from '../lib/database.js';
 
 export const transactions = writable([]);
 export const categories = writable([]);
@@ -23,14 +23,22 @@ export const filterYear = writable(null);
 export const filterMonth = writable(null);
 export const searchQuery = writable('');
 
+// Category filter store
+export const filterCategory = writable(null);
+
 // Derived: transactions after filters
 export const filteredTxs = derived(
-  [transactions, filterYear, filterMonth, searchQuery],
-  ([$txs, $year, $month, $q]) => {
+  [transactions, filterYear, filterMonth, filterCategory, tags, searchQuery],
+  ([$txs, $year, $month, $category, $tags, $q]) => {
     const q = $q.toLowerCase();
     return $txs.filter((tx) => {
       if ($year && tx.year !== $year) return false;
       if ($month && tx.month !== $month) return false;
+      if ($category === 'uncategorized') {
+        return isUncategorized(tx.id, $tags);
+      } else if ($category) {
+        return hasCategoryId(tx.id, $category.id, $tags);
+      }
       if (q && !tx.description.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -120,6 +128,21 @@ export async function untagTx(txId, categoryId) {
   await databaseUntag(txId, categoryId);
   const all = await getAllTags();
   tags.set(all);
+}
+
+// Helper to check if transaction has category
+function hasCategoryId(txId, categoryId, tags) {
+  const catIds = new Set(getTxTags(txId, tags));
+  return catIds.has(categoryId);
+}
+
+// Helper to check if transaction is uncategorized
+function isUncategorized(txId, tags) {
+  return new Set(getTxTags(txId, tags)).size === 0;
+}
+
+function getTxTags(txId, tags) {
+  return tags.filter((t) => t.txId === txId).map((t) => t.categoryId);
 }
 
 // ── Dev helper ───────────────────────────────────────────────────────

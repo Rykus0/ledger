@@ -1,6 +1,11 @@
 <script>
   import { view, navigate } from '../../stores/nav.js';
-  import { filterYear, filterMonth } from '../../stores/data.js';
+  import {
+    categories,
+    filterYear,
+    filterMonth,
+    filterCategory,
+  } from '../../stores/data.js';
   import { MONTHS } from '../../lib/format.js';
 
   const navItems = [
@@ -11,7 +16,10 @@
   ];
 
   const years = [2025, 2024, 2023];
-  const months = MONTHS.slice(1).map((name, index) => ({ num: index + 1, name }));
+  const months = MONTHS.slice(1).map((name, index) => ({
+    num: index + 1,
+    name,
+  }));
 </script>
 
 <aside>
@@ -55,6 +63,25 @@
         on:click={() => filterMonth.set(m.num)}>{m.name}</button
       >
     {/each}
+
+    <p class="filter-label" style="margin-top: var(--s4)">Category</p>
+    <button
+      class="chip"
+      class:active={$filterCategory === null}
+      on:click={() => filterCategory.set(null)}>All</button
+    >
+    <button
+      class="chip"
+      class:active={$filterCategory === 'uncategorized'}
+      on:click={() => filterCategory.set('uncategorized')}>Uncategorized</button
+    >
+    {#each $categories as c (c.id)}
+      <button
+        class="chip"
+        class:active={$filterCategory === c}
+        on:click={() => filterCategory.set(c)}>{c.name}</button
+      >
+    {/each}
   </div>
 </aside>
 
@@ -75,6 +102,12 @@
     gap: 2px;
     padding: 0 var(--s3);
   }
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 var(--s3);
+  }
   .nav-btn {
     text-align: left;
     padding: var(--s2) var(--s3);
@@ -88,6 +121,17 @@
     transition:
       background 0.15s,
       color 0.15s;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .nav-btn:hover {
+    background: var(--paper-rule);
+    color: var(--ink);
+  }
+  .nav-btn.active {
+    background: var(--ink);
+    color: var(--paper);
   }
   .nav-btn:hover {
     background: var(--paper-rule);
@@ -123,6 +167,15 @@
     font-size: 11px;
     cursor: pointer;
     border-radius: var(--radius);
+  }
+  .chip:hover {
+    border-color: var(--ink-muted);
+    color: var(--ink);
+  }
+  .chip.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
   }
   .chip:hover {
     border-color: var(--ink-muted);

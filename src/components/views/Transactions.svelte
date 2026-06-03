@@ -23,7 +23,9 @@
   }
 
   async function toggleTag(txId, catId, $tags) {
-    await (isTagged(txId, catId, $tags) ? untagTx(txId, catId) : tagTx(txId, catId));
+    await (isTagged(txId, catId, $tags)
+      ? untagTx(txId, catId)
+      : tagTx(txId, catId));
   }
 </script>
 
