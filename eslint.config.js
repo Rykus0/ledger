@@ -4,9 +4,13 @@ import globals from 'globals';
 import { defineConfig } from 'eslint/config';
 import svelteConfig from './svelte.config.js';
 import svelte from 'eslint-plugin-svelte';
+import sonarjs from 'eslint-plugin-sonarjs';
+import eslintPluginUnicorn from 'eslint-plugin-unicorn';
 
 export default defineConfig([
   js.configs.recommended,
+  eslintPluginUnicorn.configs.recommended,
+  sonarjs.configs.recommended,
   svelte.configs.recommended,
   prettier,
   svelte.configs.prettier,
@@ -28,6 +32,14 @@ export default defineConfig([
         // }
         svelteConfig,
       },
+    },
+  },
+  {
+    rules: {
+      'unicorn/no-null': 'off',
+      'unicorn/prefer-query-selector': 'off',
+      'unicorn/no-negated-condition': 'off',
+      'unicorn/filename-case': 'off', // come back to this https://github.com/sindresorhus/eslint-plugin-unicorn/blob/v64.0.0/docs/rules/filename-case.md
     },
   },
 ]);
