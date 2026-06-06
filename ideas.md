@@ -9,8 +9,8 @@
 ## Transactions
 
 - sort transaction columns
-- Bulk actions on visible transactions (e.g, categorize)
 - remove/hide 'type' column. Not needed (can infer from amount)
+- Combine text filter with other filters
 
 ## Categorization
 
