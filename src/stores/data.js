@@ -9,6 +9,7 @@ import {
   deleteUpload as databaseDeleteUpload,
   addCategory as databaseAddCategory,
   deleteCategory as databaseDeleteCategory,
+  updateCategory as databaseUpdateCategory,
   tagTransaction as databaseTag,
   untagTransaction as databaseUntag,
   clearAll,
@@ -114,6 +115,11 @@ export async function addCategory(name, color) {
 
 export async function removeCategory(id) {
   await databaseDeleteCategory(id);
+  await loadAll();
+}
+
+export async function updateCategory(id, name, color) {
+  await databaseUpdateCategory(id, name, color);
   await loadAll();
 }
 

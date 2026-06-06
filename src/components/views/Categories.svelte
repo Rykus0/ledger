@@ -5,11 +5,13 @@
     filteredTxs,
     addCategory,
     removeCategory,
+    updateCategory,
   } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
 
   let name = '';
   let color = generateRandomColor();
+  let editingId = null;
 
   function generateRandomColor() {
     return (
@@ -26,6 +28,17 @@
     await addCategory(name.trim(), color);
     name = '';
     color = generateRandomColor(); // Reset color after adding
+    editingId = null;
+  }
+
+  async function saveCategory() {
+    if (!editingId) return;
+    await updateCategory(editingId, name.trim(), color);
+    editingId = null;
+  }
+
+  async function cancelEdit() {
+    editingId = null;
   }
 
   function spendForCategory(catId, $tags, $txs) {
@@ -52,20 +65,43 @@
 
   <div class="cat-list">
     {#each $categories as cat (cat.id)}
-      <div class="cat-row">
-        <span class="swatch" style="background:{cat.color}"></span>
-        <span class="cat-name">{cat.name}</span>
-        <span class="cat-spend muted"
-          >{usd(spendForCategory(cat.id, $tags, $filteredTxs))} spent</span
-        >
-        <button class="del" on:click={() => removeCategory(cat.id)}
-          >Remove</button
-        >
-      </div>
-    {/each}
-    {#if $categories.length === 0}
+      {#if editingId === cat.id}
+        <div class="cat-row edit-mode">
+          <input
+            bind:value={name}
+            placeholder="Category name..."
+            class="name-input"
+          />
+          <label class="color-wrap">
+            <input type="color" bind:value={color} />
+            <span class="muted">Color</span>
+          </label>
+          <button class="btn-primary" on:click={saveCategory}>Save</button>
+          <button class="btn-secondary" on:click={cancelEdit}>Cancel</button>
+        </div>
+      {:else}
+        <div class="cat-row">
+          <span class="swatch" style="background:{cat.color}"></span>
+          <span class="cat-name">{cat.name}</span>
+          <span class="cat-spend muted"
+            >{usd(spendForCategory(cat.id, $tags, $filteredTxs))} spent</span
+          >
+          <button
+            class="edit"
+            on:click={() => {
+              editingId = cat.id;
+              name = cat.name;
+              color = cat.color;
+            }}>Edit</button
+          >
+          <button class="del" on:click={() => removeCategory(cat.id)}
+            >Remove</button
+          >
+        </div>
+      {/if}
+    {:else}
       <p class="muted empty">No categories yet. Create one above.</p>
-    {/if}
+    {/each}
   </div>
 </div>
 
@@ -131,6 +167,20 @@
     opacity: 0.85;
   }
 
+  .btn-secondary {
+    padding: var(--s2) var(--s4);
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: var(--radius);
+  }
+  .btn-secondary:hover {
+    background: var(--paper-warm);
+  }
+
   .cat-list {
     display: flex;
     flex-direction: column;
@@ -169,6 +219,21 @@
   .del:hover {
     background: #fdf0ed;
   }
+
+  .edit {
+    padding: 2px var(--s3);
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--accent-credit);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    border-radius: var(--radius);
+  }
+  .edit:hover {
+    background: var(--paper-warm);
+  }
+
   .empty {
     padding: var(--s4);
     font-size: 12px;

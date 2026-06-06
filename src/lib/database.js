@@ -101,6 +101,15 @@ export async function deleteCategory(id) {
   await database.delete('categories', id);
 }
 
+export async function updateCategory(id, name, color) {
+  const database = await getDB();
+  const tx = database.transaction(['categories'], 'readwrite');
+  const store = tx.objectStore('categories');
+  const category = { id, name, color };
+  await store.put(category);
+  await tx.done;
+}
+
 export async function getAllTags() {
   const database = await getDB();
   return database.getAll('tags');
