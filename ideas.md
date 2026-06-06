@@ -16,7 +16,6 @@
 
 - Assign category to all transactions matching criteria (vendor/description/etc)
 - Add monthly average to category summary
-- Randomize category color every load and after add
 
 ## Filters
 
