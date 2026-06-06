@@ -9,12 +9,23 @@
   import { usd } from '../../lib/format.js';
 
   let name = '';
-  let color = '#2a4a7f';
+  let color = generateRandomColor();
+
+  function generateRandomColor() {
+    return (
+      '#' +
+      // eslint-disable-next-line sonarjs/pseudo-random
+      Math.floor(Math.random() * 16_777_215)
+        .toString(16)
+        .padStart(6, '0')
+    );
+  }
 
   async function create() {
     if (!name.trim()) return;
     await addCategory(name.trim(), color);
     name = '';
+    color = generateRandomColor(); // Reset color after adding
   }
 
   function spendForCategory(catId, $tags, $txs) {
