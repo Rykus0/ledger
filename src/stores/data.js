@@ -1,4 +1,4 @@
-import { writable, derived } from 'svelte/store';
+import { writable, derived, get } from 'svelte/store';
 import {
   getTransactions,
   getCategories,
@@ -128,6 +128,10 @@ export async function untagTx(txId, categoryId) {
   await databaseUntag(txId, categoryId);
   const all = await getAllTags();
   tags.set(all);
+}
+
+export async function bulkTagTx(categoryId) {
+  await Promise.all(get(filteredTxs).map((tx) => tagTx(tx.id, categoryId)));
 }
 
 // Helper to check if transaction has category

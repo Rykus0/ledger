@@ -8,6 +8,7 @@
     untagTx,
   } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
+  import BulkActions from '../ui/BulkActions.svelte';
 
   let selectedTx = null;
 
@@ -39,6 +40,8 @@
       bind:value={$searchQuery}
     />
   </div>
+
+  <BulkActions />
 
   <div class="table-wrap">
     <table>
