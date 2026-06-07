@@ -4,8 +4,6 @@
 
 ## Uploads
 
-- improve upload history to show date range of imported data
-
 ## Transactions
 
 - sort transaction columns
@@ -17,7 +15,6 @@
 - Assign category to all transactions matching criteria (vendor/description/etc)
 - Add monthly average to category summary
 - Confirm before removing
-- Check that removing also untags
 
 ## Filters
 
