@@ -107,6 +107,12 @@ export async function removeUpload(uploadId) {
   await loadAll();
 }
 
+/** Get all transactions for a given upload ID. */
+export function getTransactionsForUpload(uploadId) {
+  const allTxs = get(transactions);
+  return allTxs.filter((tx) => tx.uploadId === uploadId);
+}
+
 // ── Categories ───────────────────────────────────────────────────────
 export async function addCategory(name, color) {
   await databaseAddCategory(name, color);

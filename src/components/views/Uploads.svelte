@@ -1,6 +1,12 @@
 <script>
-  import { uploads, importCSV, removeUpload } from '../../stores/data.js';
+  import {
+    uploads,
+    importCSV,
+    removeUpload,
+    getTransactionsForUpload,
+  } from '../../stores/data.js';
   import { parseCSVFile } from '../../lib/csv.js';
+  import { getUploadDateRange } from '../../lib/format.js';
 
   let dragging = false;
   let status = '';
@@ -82,6 +88,9 @@
                 up.uploadedAt
               ).toLocaleString()}</span
             >
+            <div class="muted" style="font-size:11px">
+              {getUploadDateRange(getTransactionsForUpload(up.id))}
+            </div>
           </div>
           <button class="del" on:click={() => removeUpload(up.id)}
             >Remove</button
