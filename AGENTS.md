@@ -199,7 +199,7 @@ consistent with it. When in doubt, look at an existing view.
 Run `pnpm check` after any non-trivial change to catch Svelte issues before
 testing in the browser.
 
-Run `pnpm format` and `pnpm lint` after any code change to a `.svelte` or `.js file`
+Run `pnpm format` and `pnpm lint` after any code change to a `.svelte` or `.js` file
 
 ---
 
