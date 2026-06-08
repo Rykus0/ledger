@@ -28,6 +28,32 @@
       ? untagTx(txId, catId)
       : tagTx(txId, catId));
   }
+
+  // State for sorting
+  let sortedColumn = 'date';
+  let sortDirection = 'asc';
+
+  // Toggle sort direction for column
+  function toggleSort(column) {
+    if (sortedColumn === column) {
+      sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      sortedColumn = column;
+      sortDirection = 'asc';
+    }
+
+    // Apply sorting to transactions
+    // This would typically involve filtering or reordering the transactions array based on the current sortedColumn and sortDirection
+    // For example:
+    // transactions = [...transactions].sort((a, b) => {
+    //   if (sortedColumn === 'date') {
+    //     return sortDirection === 'asc' ? new Date(a.date) - new Date(b.date) : new Date(b.date) - new Date(a.date);
+    //   } else if (sortedColumn === 'amount') {
+    //     return sortDirection === 'asc' ? a.amount - b.amount : b.amount - a.amount;
+    //   }
+    //   // Add more columns as needed
+    // });
+  }
 </script>
 
 <div class="transactions">
@@ -47,12 +73,30 @@
     <table>
       <thead>
         <tr>
-          <th>Date</th>
-          <th>Description</th>
-          <th>Type</th>
-          <th class="r">Amount</th>
-          <th class="r">Balance</th>
-          <th>Tags</th>
+          <th on:click={() => toggleSort('date')}
+            >Date {#if sortedColumn === 'date' && sortDirection === 'asc'}↑{/if}
+            {#if sortedColumn === 'date' && sortDirection === 'desc'}↓{/if}</th
+          >
+          <th on:click={() => toggleSort('description')}
+            >Description {#if sortedColumn === 'description' && sortDirection === 'asc'}↑{/if}
+            {#if sortedColumn === 'description' && sortDirection === 'desc'}↓{/if}</th
+          >
+          <th on:click={() => toggleSort('amount')}
+            >Amount {#if sortedColumn === 'amount' && sortDirection === 'asc'}↑{/if}
+            {#if sortedColumn === 'amount' && sortDirection === 'desc'}↓{/if}</th
+          >
+          <th on:click={() => toggleSort('category')}
+            >Category {#if sortedColumn === 'category' && sortDirection === 'asc'}↑{/if}
+            {#if sortedColumn === 'category' && sortDirection === 'desc'}↓{/if}</th
+          >
+          <th on:click={() => toggleSort('merchant')}
+            >Merchant {#if sortedColumn === 'merchant' && sortDirection === 'asc'}↑{/if}
+            {#if sortedColumn === 'merchant' && sortDirection === 'desc'}↓{/if}</th
+          >
+          <th on:click={() => toggleSort('tags')}
+            >Tags {#if sortedColumn === 'tags' && sortDirection === 'asc'}↑{/if}
+            {#if sortedColumn === 'tags' && sortDirection === 'desc'}↓{/if}</th
+          >
         </tr>
       </thead>
       <tbody>
@@ -186,6 +230,9 @@
     top: 0;
     background: var(--paper-warm);
     z-index: 1;
+  }
+  th:hover {
+    background: var(--paper-rule);
   }
   tr:hover td {
     background: var(--paper-warm);
