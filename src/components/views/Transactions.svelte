@@ -32,6 +32,7 @@
   // State for sorting
   let sortedColumn = 'date';
   let sortDirection = 'asc';
+  let sortedTxs = $filteredTxs;
 
   // Toggle sort direction for column
   function toggleSort(column) {
@@ -42,17 +43,41 @@
       sortDirection = 'asc';
     }
 
-    // Apply sorting to transactions
-    // This would typically involve filtering or reordering the transactions array based on the current sortedColumn and sortDirection
-    // For example:
-    // transactions = [...transactions].sort((a, b) => {
-    //   if (sortedColumn === 'date') {
-    //     return sortDirection === 'asc' ? new Date(a.date) - new Date(b.date) : new Date(b.date) - new Date(a.date);
-    //   } else if (sortedColumn === 'amount') {
-    //     return sortDirection === 'asc' ? a.amount - b.amount : b.amount - a.amount;
-    //   }
-    //   // Add more columns as needed
-    // });
+    // Apply sorting to filtered transactions
+    sortedTxs = [...$filteredTxs].toSorted((a, b) => {
+      switch (sortedColumn) {
+        case 'date': {
+          return sortDirection === 'asc'
+            ? new Date(a.date) - new Date(b.date)
+            : new Date(b.date) - new Date(a.date);
+        }
+        case 'description': {
+          return sortDirection === 'asc'
+            ? a.description.localeCompare(b.description)
+            : b.description.localeCompare(a.description);
+        }
+        case 'amount': {
+          return sortDirection === 'asc'
+            ? a.amount - b.amount
+            : b.amount - a.amount;
+        }
+        case 'category': {
+          return sortDirection === 'asc'
+            ? a.category.localeCompare(b.category)
+            : b.category.localeCompare(a.category);
+        }
+        case 'merchant': {
+          return sortDirection === 'asc'
+            ? a.merchant.localeCompare(b.merchant)
+            : b.merchant.localeCompare(a.merchant);
+        }
+        case 'tags': {
+          return sortDirection === 'asc'
+            ? a.tags.join(',').localeCompare(b.tags.join(','))
+            : b.tags.join(',').localeCompare(a.tags.join(','));
+        }
+      }
+    });
   }
 </script>
 
@@ -100,7 +125,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each $filteredTxs as tx (tx.id)}
+        {#each sortedTxs as tx (tx.id)}
           {@const txCats = getCatsForTx(tx.id, $tags, $categories)}
           <tr
             class:selected={selectedTx === tx.id}
