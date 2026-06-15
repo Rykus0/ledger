@@ -40,6 +40,7 @@ export default defineConfig([
       'unicorn/prefer-query-selector': 'off',
       'unicorn/no-negated-condition': 'off',
       'unicorn/filename-case': 'off', // come back to this https://github.com/sindresorhus/eslint-plugin-unicorn/blob/v64.0.0/docs/rules/filename-case.md
+      'unicorn/switch-case-braces': 'off',
     },
   },
 ]);
