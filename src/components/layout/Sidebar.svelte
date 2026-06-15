@@ -13,6 +13,7 @@
     { id: 'transactions', label: 'Transactions' },
     { id: 'categories', label: 'Categories' },
     { id: 'uploads', label: 'Data / Uploads' },
+    { id: 'recurring', label: 'Planning' },
   ];
 
   const years = [2025, 2024, 2023];

@@ -10,6 +10,7 @@
   import Transactions from './components/views/Transactions.svelte';
   import Categories from './components/views/Categories.svelte';
   import Uploads from './components/views/Uploads.svelte';
+  import Recurring from './components/views/Recurring.svelte';
 
   onMount(() => loadAll());
 </script>
@@ -27,6 +28,8 @@
       <Categories />
     {:else if $view === 'uploads'}
       <Uploads />
+    {:else if $view === 'recurring'}
+      <Recurring />
     {/if}
   </main>
 </div>

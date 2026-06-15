@@ -1,0 +1,294 @@
+<script>
+  import { filteredTxs } from '../../stores/data.js';
+  import { usd, monthName } from '../../lib/format.js';
+
+  let tolerance = 10; // percentage
+
+  // Recurring transaction detection algorithm
+  $: recurringList = (() => {
+    const vendorGroups = {};
+
+    // Group all debit transactions by vendor (first 40 chars)
+    for (const tx of $filteredTxs) {
+      if (tx.type !== 'DEBIT') continue;
+
+      const vendor = tx.description.slice(0, 40);
+      if (!vendorGroups[vendor]) {
+        vendorGroups[vendor] = [];
+      }
+      vendorGroups[vendor].push(tx);
+    }
+
+    // Identify recurring transactions
+    const recurring = [];
+
+    for (const [vendor, txs] of Object.entries(vendorGroups)) {
+      if (txs.length < 2) continue; // Need at least 2 occurrences
+
+      // Group transactions by month to find monthly recurrence
+      const monthMap = {};
+      for (const tx of txs) {
+        const key = `${tx.year}-${String(tx.month).padStart(2, '0')}`;
+        if (!monthMap[key]) {
+          monthMap[key] = [];
+        }
+        monthMap[key].push(tx);
+      }
+
+      // Get all unique months
+      const months = Object.keys(monthMap);
+      if (months.length < 2) continue; // Need at least 2 different months
+
+      // Calculate average amount across all transactions for this vendor
+      const avgAmount =
+        txs.reduce((sum, tx) => sum + tx.amount, 0) / txs.length;
+      const toleranceRange = (avgAmount * tolerance) / 100;
+
+      // Filter transactions within tolerance
+      const withinTolerance = txs.filter(
+        (tx) => Math.abs(tx.amount - avgAmount) <= toleranceRange
+      );
+
+      if (withinTolerance.length < 2) continue; // Need at least 2 within tolerance
+
+      // For monthly recurrence, check if we have at least 2 different months
+      const monthsWithinTolerance = new Set();
+      for (const tx of withinTolerance) {
+        monthsWithinTolerance.add(
+          `${tx.year}-${String(tx.month).padStart(2, '0')}`
+        );
+      }
+
+      if (monthsWithinTolerance.size < 2) continue; // Need at least 2 different months within tolerance
+
+      // Calculate statistics
+      const amounts = withinTolerance.map((tx) => tx.amount);
+      const minAmount = Math.min(...amounts);
+      const maxAmount = Math.max(...amounts);
+      const lastTx = withinTolerance.toSorted(
+        (a, b) => new Date(b.date) - new Date(a.date)
+      )[0];
+
+      recurring.push({
+        vendor,
+        average: avgAmount,
+        min: minAmount,
+        max: maxAmount,
+        count: withinTolerance.length,
+        lastDate: lastTx.date,
+        lastYear: lastTx.year,
+        lastMonth: lastTx.month,
+      });
+    }
+
+    // Sort by average amount descending
+    return recurring.toSorted((a, b) => b.average - a.average);
+  })();
+
+  function formatDateShort(dateStr, year, month) {
+    // dateStr is like "1/2/2025", just return month/day for compactness
+    return `${monthName(month)} ${dateStr.split('/')[1]}`;
+  }
+</script>
+
+<div class="recurring">
+  <h2>Planning</h2>
+
+  <div class="controls">
+    <label for="tolerance">Amount tolerance (%):</label>
+    <input
+      id="tolerance"
+      type="number"
+      bind:value={tolerance}
+      min="0"
+      max="50"
+      step="1"
+    />
+    <span class="tolerance-hint"
+      >{tolerance}% allows ±{(
+        (tolerance / 100) *
+        (recurringList[0]?.average || 100)
+      ).toFixed(2)}</span
+    >
+  </div>
+
+  {#if recurringList.length === 0}
+    <div class="empty">
+      <p>No recurring transactions found.</p>
+      <p class="hint">
+        Recurring transactions must appear in at least 2 different months with
+        similar amounts.
+      </p>
+    </div>
+  {:else}
+    <table>
+      <thead>
+        <tr>
+          <th>Vendor</th>
+          <th class="amount">Average</th>
+          <th class="amount">Range</th>
+          <th class="count">Count</th>
+          <th>Last Occurrence</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each recurringList as item (item.vendor)}
+          <tr>
+            <td class="vendor">{item.vendor}</td>
+            <td class="amount">{usd(item.average)}</td>
+            <td class="amount">
+              {usd(item.min)}–{usd(item.max)}
+            </td>
+            <td class="count">{item.count}</td>
+            <td class="date"
+              >{formatDateShort(
+                item.lastDate,
+                item.lastYear,
+                item.lastMonth
+              )}</td
+            >
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+</div>
+
+<style>
+  .recurring {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s5);
+  }
+
+  h2 {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    margin: 0;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s4);
+    background-color: var(--paper-warm);
+    border-radius: var(--radius);
+    max-width: 400px;
+  }
+
+  .controls label {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .controls input {
+    width: 60px;
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+
+  .tolerance-hint {
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .empty {
+    padding: var(--s5);
+    text-align: center;
+    color: var(--ink-muted);
+    background-color: var(--paper-warm);
+    border-radius: var(--radius);
+  }
+
+  .empty p {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+  }
+
+  .empty .hint {
+    color: var(--ink-faint);
+    font-size: 0.85rem;
+    margin-top: var(--s2);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+  }
+
+  thead {
+    background-color: var(--paper-warm);
+    border-bottom: 2px solid var(--rule);
+  }
+
+  th {
+    padding: var(--s4);
+    text-align: left;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  th.amount,
+  th.count {
+    text-align: right;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--paper-rule);
+  }
+
+  tbody tr:hover {
+    background-color: var(--paper-warm);
+  }
+
+  td {
+    padding: var(--s4);
+    color: var(--ink);
+    font-size: 0.95rem;
+  }
+
+  td.vendor {
+    font-weight: 500;
+    max-width: 200px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  td.amount,
+  td.count {
+    text-align: right;
+  }
+
+  td.amount {
+    color: var(--accent-debit);
+    font-weight: 600;
+  }
+
+  td.count {
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  td.date {
+    color: var(--ink-faint);
+    font-size: 0.9rem;
+  }
+</style>
