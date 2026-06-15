@@ -1,6 +1,8 @@
 <script>
   import {
-    filteredTxs,
+    sortedTxs,
+    sortColumn,
+    sortDirection,
     categories,
     tags,
     searchQuery,
@@ -29,55 +31,18 @@
       : tagTx(txId, catId));
   }
 
-  // State for sorting
-  let sortedColumn = 'date';
-  let sortDirection = 'asc';
-  let sortedTxs = $filteredTxs;
-
-  // Toggle sort direction for column
+  // Toggle sort - updates store directly to ensure reactivity works everywhere
   function toggleSort(column) {
-    if (sortedColumn === column) {
-      sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+    if ($sortColumn === column) {
+      $sortDirection = $sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
-      sortedColumn = column;
-      sortDirection = 'asc';
+      $sortColumn = column;
+      $sortDirection = 'asc';
     }
 
-    // Apply sorting to filtered transactions
-    sortedTxs = [...$filteredTxs].toSorted((a, b) => {
-      switch (sortedColumn) {
-        case 'date': {
-          return sortDirection === 'asc'
-            ? new Date(a.date) - new Date(b.date)
-            : new Date(b.date) - new Date(a.date);
-        }
-        case 'description': {
-          return sortDirection === 'asc'
-            ? a.description.localeCompare(b.description)
-            : b.description.localeCompare(a.description);
-        }
-        case 'amount': {
-          return sortDirection === 'asc'
-            ? a.amount - b.amount
-            : b.amount - a.amount;
-        }
-        case 'category': {
-          return sortDirection === 'asc'
-            ? a.category.localeCompare(b.category)
-            : b.category.localeCompare(a.category);
-        }
-        case 'merchant': {
-          return sortDirection === 'asc'
-            ? a.merchant.localeCompare(b.merchant)
-            : b.merchant.localeCompare(a.merchant);
-        }
-        case 'tags': {
-          return sortDirection === 'asc'
-            ? a.tags.join(',').localeCompare(b.tags.join(','))
-            : b.tags.join(',').localeCompare(a.tags.join(','));
-        }
-      }
-    });
+    // Force reactivity by calling set() on the stores (needed for non-event handlers)
+    sortColumn.set($sortColumn);
+    sortDirection.set($sortDirection);
   }
 </script>
 
@@ -99,33 +64,26 @@
       <thead>
         <tr>
           <th on:click={() => toggleSort('date')}
-            >Date {#if sortedColumn === 'date' && sortDirection === 'asc'}↑{/if}
-            {#if sortedColumn === 'date' && sortDirection === 'desc'}↓{/if}</th
+            >Date {#if $sortColumn === 'date' && $sortDirection === 'asc'}↑{/if}
+            {#if $sortColumn === 'date' && $sortDirection === 'desc'}↓{/if}</th
           >
           <th on:click={() => toggleSort('description')}
-            >Description {#if sortedColumn === 'description' && sortDirection === 'asc'}↑{/if}
-            {#if sortedColumn === 'description' && sortDirection === 'desc'}↓{/if}</th
+            >Description {#if $sortColumn === 'description' && $sortDirection === 'asc'}↑{/if}
+            {#if $sortColumn === 'description' && $sortDirection === 'desc'}↓{/if}</th
           >
           <th on:click={() => toggleSort('amount')}
-            >Amount {#if sortedColumn === 'amount' && sortDirection === 'asc'}↑{/if}
-            {#if sortedColumn === 'amount' && sortDirection === 'desc'}↓{/if}</th
+            >Amount {#if $sortColumn === 'amount' && $sortDirection === 'asc'}↑{/if}
+            {#if $sortColumn === 'amount' && $sortDirection === 'desc'}↓{/if}</th
           >
-          <th on:click={() => toggleSort('category')}
-            >Category {#if sortedColumn === 'category' && sortDirection === 'asc'}↑{/if}
-            {#if sortedColumn === 'category' && sortDirection === 'desc'}↓{/if}</th
-          >
-          <th on:click={() => toggleSort('merchant')}
-            >Merchant {#if sortedColumn === 'merchant' && sortDirection === 'asc'}↑{/if}
-            {#if sortedColumn === 'merchant' && sortDirection === 'desc'}↓{/if}</th
-          >
+          <th>Balance</th>
           <th on:click={() => toggleSort('tags')}
-            >Tags {#if sortedColumn === 'tags' && sortDirection === 'asc'}↑{/if}
-            {#if sortedColumn === 'tags' && sortDirection === 'desc'}↓{/if}</th
+            >Tags {#if $sortColumn === 'tags' && $sortDirection === 'asc'}↑{/if}
+            {#if $sortColumn === 'tags' && $sortDirection === 'desc'}↓{/if}</th
           >
         </tr>
       </thead>
       <tbody>
-        {#each sortedTxs as tx (tx.id)}
+        {#each $sortedTxs as tx (tx.id)}
           {@const txCats = getCatsForTx(tx.id, $tags, $categories)}
           <tr
             class:selected={selectedTx === tx.id}
@@ -133,15 +91,6 @@
           >
             <td class="date muted">{tx.date}</td>
             <td class="desc">{tx.description}</td>
-            <td>
-              <span
-                class="badge"
-                class:debit={tx.type === 'DEBIT'}
-                class:credit={tx.type === 'CREDIT'}
-              >
-                {tx.type}
-              </span>
-            </td>
             <td
               class="r"
               class:debit={tx.type === 'DEBIT'}
@@ -280,22 +229,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 11px;
-  }
-
-  .badge {
-    font-size: 9px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 1px 5px;
-    border-radius: var(--radius);
-  }
-  .badge.debit {
-    background: #f5e8e6;
-    color: var(--accent-debit);
-  }
-  .badge.credit {
-    background: #e6f0ea;
-    color: var(--accent-credit);
   }
 
   .tag-cell {

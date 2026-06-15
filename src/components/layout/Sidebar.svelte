@@ -39,29 +39,49 @@
     <p class="filter-label">Year</p>
     <button
       class="chip"
-      class:active={$filterYear === null}
-      on:click={() => filterYear.set(null)}>All</button
+      class:active={$filterYear.length === 0}
+      on:click={() => filterYear.set([])}>All</button
     >
     {#each years as y (y)}
       <button
         class="chip"
-        class:active={$filterYear === y}
-        on:click={() => filterYear.set(y)}>{y}</button
+        class:active={$filterYear.includes(y)}
+        on:click={() => {
+          if ($filterYear.includes(y)) {
+            const deleteIndex = $filterYear.indexOf(y);
+            $filterYear.splice(deleteIndex, 1);
+            filterYear.update(() => $filterYear);
+          } else {
+            filterYear.update((oldFilterYear) => [...oldFilterYear, y]);
+          }
+        }}
       >
+        {y}
+      </button>
     {/each}
 
     <p class="filter-label" style="margin-top: var(--s4)">Month</p>
     <button
       class="chip"
-      class:active={$filterMonth === null}
-      on:click={() => filterMonth.set(null)}>All</button
+      class:active={$filterMonth.length === 0}
+      on:click={() => filterMonth.set([])}>All</button
     >
     {#each months as m (m.num)}
       <button
         class="chip"
-        class:active={$filterMonth === m.num}
-        on:click={() => filterMonth.set(m.num)}>{m.name}</button
+        class:active={$filterMonth.includes(m.num)}
+        on:click={() => {
+          if ($filterMonth.includes(m.num)) {
+            const deleteIndex = $filterMonth.indexOf(m.num);
+            $filterMonth.splice(deleteIndex, 1);
+            filterMonth.update(() => $filterMonth);
+          } else {
+            filterMonth.update((oldFilterMonth) => [...oldFilterMonth, m.num]);
+          }
+        }}
       >
+        {m.name}
+      </button>
     {/each}
 
     <p class="filter-label" style="margin-top: var(--s4)">Category</p>
