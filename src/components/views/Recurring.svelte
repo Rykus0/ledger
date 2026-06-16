@@ -1,20 +1,20 @@
 <script>
-  import { filteredTxs } from '../../stores/data.js';
+  import { filteredTxs, merchants } from '../../stores/data.js';
   import { usd, monthName } from '../../lib/format.js';
 
   let tolerance = 10; // percentage
 
   // Recurring transaction detection algorithm
   $: recurringList = (() => {
-    // Group all debit transactions by vendor (first 40 chars)
-    const vendorGroups = groupByVendor(
-      $filteredTxs.filter((tx) => tx.type !== 'DEBIT')
+    // Group all debit transactions by merchant
+    const merchantGroups = groupByMerchant(
+      $filteredTxs.filter((tx) => tx.type === 'DEBIT')
     );
 
     // Identify recurring transactions
     const recurring = [];
 
-    for (const [vendor, txs] of Object.entries(vendorGroups)) {
+    for (const [merchantId, txs] of Object.entries(merchantGroups)) {
       if (txs.length < 2) continue; // Need at least 2 occurrences
 
       // Group transactions by month to find monthly recurrence
@@ -24,7 +24,7 @@
       const months = Object.keys(monthMap);
       if (months.length < 2) continue; // Need at least 2 different months
 
-      // Calculate average amount across all transactions for this vendor
+      // Calculate average amount across all transactions for this merchant
       const avgAmount =
         txs.reduce((sum, tx) => sum + tx.amount, 0) / txs.length;
       const toleranceRange = (avgAmount * tolerance) / 100;
@@ -50,13 +50,20 @@
       const amounts = withinTolerance.map((tx) => tx.amount);
       const minAmount = Math.min(...amounts);
       const maxAmount = Math.max(...amounts);
+      const total = amounts.reduce((total, current) => total + current, 0);
       const lastTx = withinTolerance.toSorted(
         (a, b) => new Date(b.date) - new Date(a.date)
       )[0];
 
+      const merchant = $merchants.find(
+        (m) => m.id === Number.parseInt(merchantId, 10)
+      );
+
       recurring.push({
-        vendor,
+        merchantId: merchantId,
+        merchant: merchant.name,
         average: avgAmount,
+        total,
         min: minAmount,
         max: maxAmount,
         count: withinTolerance.length,
@@ -66,8 +73,8 @@
       });
     }
 
-    // Sort by average amount descending
-    return recurring.toSorted((a, b) => b.average - a.average);
+    // Sort by total amount descending
+    return recurring.toSorted((a, b) => b.total - a.total);
   })();
 
   function groupByMonth(transactions) {
@@ -82,18 +89,18 @@
     return monthMap;
   }
 
-  function groupByVendor(transactions) {
-    const vendorGroups = {};
+  function groupByMerchant(transactions) {
+    const merchantGroups = {};
 
     for (const tx of transactions) {
-      const vendor = tx.description.slice(0, 40);
-      if (!vendorGroups[vendor]) {
-        vendorGroups[vendor] = [];
+      const merchantId = tx.merchantId;
+      if (!merchantGroups[merchantId]) {
+        merchantGroups[merchantId] = [];
       }
-      vendorGroups[vendor].push(tx);
+      merchantGroups[merchantId].push(tx);
     }
 
-    return vendorGroups;
+    return merchantGroups;
   }
 
   function formatDateShort(dateString, year, month) {
@@ -135,21 +142,23 @@
     <table>
       <thead>
         <tr>
-          <th>Vendor</th>
+          <th>Merchant</th>
           <th class="amount">Average</th>
           <th class="amount">Range</th>
+          <th class="amount">Total</th>
           <th class="count">Count</th>
           <th>Last Occurrence</th>
         </tr>
       </thead>
       <tbody>
-        {#each recurringList as item (item.vendor)}
-          <tr>
-            <td class="vendor">{item.vendor}</td>
+        {#each recurringList as item (item.merchantId)}
+          <tr id={item.merchantId}>
+            <td class="merchant">{item.merchant}</td>
             <td class="amount">{usd(item.average)}</td>
             <td class="amount">
               {usd(item.min)}–{usd(item.max)}
             </td>
+            <td class="amount">{usd(item.total)}</td>
             <td class="count">{item.count}</td>
             <td class="date"
               >{formatDateShort(
@@ -275,7 +284,7 @@
     font-size: 0.95rem;
   }
 
-  td.vendor {
+  td.merchant {
     font-weight: 500;
     max-width: 200px;
     white-space: nowrap;
