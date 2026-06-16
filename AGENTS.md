@@ -201,6 +201,8 @@ testing in the browser.
 
 Run `pnpm format` and `pnpm lint` after any code change to a `.svelte` or `.js` file
 
+When checking build errors use `pnpm build` instead of `pnpm dev` or check for an active dev server first.
+
 ---
 
 ## CSV format
