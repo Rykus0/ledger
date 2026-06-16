@@ -18,14 +18,7 @@
       if (txs.length < 2) continue; // Need at least 2 occurrences
 
       // Group transactions by month to find monthly recurrence
-      const monthMap = {};
-      for (const tx of txs) {
-        const key = `${tx.year}-${String(tx.month).padStart(2, '0')}`;
-        if (!monthMap[key]) {
-          monthMap[key] = [];
-        }
-        monthMap[key].push(tx);
-      }
+      const monthMap = groupByMonth(txs);
 
       // Get all unique months
       const months = Object.keys(monthMap);
@@ -76,6 +69,18 @@
     // Sort by average amount descending
     return recurring.toSorted((a, b) => b.average - a.average);
   })();
+
+  function groupByMonth(transactions) {
+    const monthMap = {};
+    for (const tx of transactions) {
+      const key = `${tx.year}-${String(tx.month).padStart(2, '0')}`;
+      if (!monthMap[key]) {
+        monthMap[key] = [];
+      }
+      monthMap[key].push(tx);
+    }
+    return monthMap;
+  }
 
   function groupByVendor(transactions) {
     const vendorGroups = {};
