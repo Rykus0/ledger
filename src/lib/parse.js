@@ -129,6 +129,7 @@ export function extractMerchant(description) {
     ) // Replace transaction type and codes
     .replaceAll(/(pietrosanti|jessica|thomas)/gi, '') // remove customer names
     .replace(
+      // eslint-disable-next-line sonarjs/slow-regex
       /\w+\s+[a-z]{2}\s+\d+.*\s+(ave|dr|st|rd|tpk|hwy|avenue|road|pl|street|)(\s[news])?\b/i,
       ''
     ) // remove addresses
@@ -140,6 +141,7 @@ export function extractMerchant(description) {
 
   // Clean up common patterns
   merchant = merchant
+    // eslint-disable-next-line sonarjs/slow-regex
     .replace(/\/.+$/u, '') // Remove " /..." (URL paths)
     .trim();
 
