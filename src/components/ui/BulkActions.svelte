@@ -1,25 +1,25 @@
 <script>
   import { actions } from '../../lib/bulkActions.js';
   import BulkActionForm from './BulkActionForm.svelte';
+  import Select from './Select.svelte';
 
   // Declare showBulkForm as a reactive statement
   const noBulkAction = -1;
   let currentBulkAction = noBulkAction;
+
+  let actionOptions = actions.map((action, index) => ({
+    label: action.label,
+    value: index,
+  }));
 </script>
 
 <div class="bulk-actions">
-  <label for="bulk-action-select">Bulk actions:</label>
-  <select
-    id="bulk-action-select"
+  <Select
+    label="Bulk Actions"
+    options={actionOptions}
     bind:value={currentBulkAction}
-    class="form-select"
-  >
-    <option value={noBulkAction}></option>
-
-    {#each actions as action, index (action.label)}
-      <option value={index}>{action.label}</option>
-    {/each}
-  </select>
+    placeholderValue={noBulkAction}
+  />
 
   {#if currentBulkAction !== noBulkAction}
     <BulkActionForm action={actions[currentBulkAction]} />
