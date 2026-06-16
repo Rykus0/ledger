@@ -114,6 +114,7 @@ export function extractMerchant(description) {
     /^PAYMENT TO/i,
     /^FEE/i,
     /^INTEREST/i,
+    /ACCTVERIFY/i,
   ];
 
   if (excludePatterns.some((pattern) => pattern.test(desc))) {
