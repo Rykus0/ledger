@@ -99,7 +99,7 @@
       class:active={$filterCategory === 'uncategorized'}
       on:click={() => filterCategory.set('uncategorized')}>Uncategorized</button
     >
-    {#each $categories as c (c.id)}
+    {#each $categories.toSorted((a, b) => a.name > b.name) as c (c.id)}
       <button
         class="chip"
         class:active={$filterCategory === c}
@@ -113,7 +113,7 @@
       class:active={$filterMerchant === null}
       on:click={() => filterMerchant.set(null)}>All</button
     >
-    {#each $merchants as m (m.id)}
+    {#each $merchants.toSorted((a, b) => a.name > b.name) as m (m.id)}
       <button
         class="chip"
         class:active={$filterMerchant === m}

@@ -153,7 +153,7 @@
                       }}
                     >
                       <option value="">Unassigned</option>
-                      {#each $merchants as merchant (merchant.id)}
+                      {#each $merchants.toSorted((a, b) => a.name > b.name) as merchant (merchant.id)}
                         <option value={merchant.id}>{merchant.name}</option>
                       {/each}
                     </select>
