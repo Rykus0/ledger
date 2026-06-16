@@ -285,6 +285,21 @@ export async function bulkTagTx(categoryId) {
   await Promise.all(get(filteredTxs).map((tx) => tagTx(tx.id, categoryId)));
 }
 
+// Helper to check if transaction has category
+function hasCategoryId(txId, categoryId, tags) {
+  const catIds = new Set(getTxTags(txId, tags));
+  return catIds.has(categoryId);
+}
+
+// Helper to check if transaction is uncategorized
+function isUncategorized(txId, tags) {
+  return new Set(getTxTags(txId, tags)).size === 0;
+}
+
+function getTxTags(txId, tags) {
+  return tags.filter((t) => t.txId === txId).map((t) => t.categoryId);
+}
+
 // ── Merchants ────────────────────────────────────────────────────────
 export async function addMerchant(name, color) {
   await databaseAddMerchant(name, color);
@@ -314,19 +329,10 @@ export function spendForMerchant(merchantId, txs) {
     .reduce((sum, tx) => sum + tx.amount, 0);
 }
 
-// Helper to check if transaction has category
-function hasCategoryId(txId, categoryId, tags) {
-  const catIds = new Set(getTxTags(txId, tags));
-  return catIds.has(categoryId);
-}
-
-// Helper to check if transaction is uncategorized
-function isUncategorized(txId, tags) {
-  return new Set(getTxTags(txId, tags)).size === 0;
-}
-
-function getTxTags(txId, tags) {
-  return tags.filter((t) => t.txId === txId).map((t) => t.categoryId);
+export async function bulkMerchantTx(merchantId) {
+  await Promise.all(
+    get(filteredTxs).map((tx) => reassignMerchant(tx.id, merchantId))
+  );
 }
 
 // ── Dev helper ───────────────────────────────────────────────────────

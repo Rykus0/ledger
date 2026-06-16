@@ -1,10 +1,16 @@
-import { bulkTagTx } from '../stores/data.js';
-import { getCategories } from '../lib/database.js';
+import { bulkTagTx, bulkMerchantTx } from '../stores/data.js';
+import { getCategories, getMerchants } from '../lib/database.js';
 
 const categoryList = await getCategories();
 const categoryOptions = categoryList.map((cat) => ({
   value: cat.id,
   label: cat.name,
+}));
+
+const merchantList = await getMerchants();
+const merchantOptions = merchantList.map((merchant) => ({
+  value: merchant.id,
+  label: merchant.name,
 }));
 
 export const actions = [
@@ -27,6 +33,30 @@ export const actions = [
           label: 'Select category',
           name: 'categoryId',
           options: categoryOptions,
+          required: true,
+        },
+      ],
+    },
+  },
+  {
+    label: 'Set Merchant',
+    handler: async (event) => {
+      event.preventDefault();
+
+      if (confirm(`Apply merchant to selected transactions?`)) {
+        const formData = new FormData(event.target);
+        const merchantId = Number.parseInt(formData.get('merchantId'), 10);
+        await bulkMerchantTx(merchantId);
+      }
+    },
+    form: {
+      title: `Set Merchant`,
+      fields: [
+        {
+          type: 'select',
+          label: 'Select merchant',
+          name: 'merchantId',
+          options: merchantOptions,
           required: true,
         },
       ],
