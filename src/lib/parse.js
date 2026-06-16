@@ -125,7 +125,7 @@ export function extractMerchant(description) {
   // Remove patterns like " #123", " (REF", " - ", etc.
   let merchant = desc
     .replace(
-      /^(DBT|REC|POS|DDA)\s+(CRD|POS|DEB|RTN)\s+\d+\s+[0-9a-z]+\s+/iu,
+      /^(DBT|REC|POS|DDA|PMT)\s+(CRD|POS|DEB|RTN|SPE)\s+[0-9a-z]+\s+[0-9a-z]+\s+/iu,
       ''
     ) // Replace transaction type and codes
     .replaceAll(/(pietrosanti|jessica|thomas)/gi, '') // remove customer names
