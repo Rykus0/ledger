@@ -6,10 +6,6 @@
 
 ## Transactions
 
-- sort transaction columns
-- remove/hide 'type' column. Not needed (can infer from amount)
-- Combine text filter with other filters
-
 ## Categorization
 
 - Assign category to all transactions matching criteria (vendor/description/etc)
@@ -24,11 +20,6 @@
 - Exclusionary filters (not just include)
 
 ## Enhanced data
-
-- Extract vendor from description (difficult) - consider handling the same as category - allow user renaming
-- Filter by vendor (add to year/month filters)
-- Chart spending by vendor
-- Define rules for identifying vendor - apply retroactively and proactively (same for categories)
 
 ## Recurring transactions (based on vendor)
 

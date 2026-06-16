@@ -1,39 +1,55 @@
 import { openDB } from 'idb';
 
 const DB_NAME = 'ledger';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 let _database = null;
 
 export async function getDB() {
   if (_database) return _database;
   _database = await openDB(DB_NAME, DB_VERSION, {
-    upgrade(database) {
-      const tx = database.createObjectStore('transactions', {
-        keyPath: 'id',
-        autoIncrement: true,
-      });
-      tx.createIndex('by_date', 'date');
-      tx.createIndex('by_type', 'type');
-      tx.createIndex('by_upload', 'uploadId');
+    upgrade(database, oldVersion) {
+      // ── v1 → v2: Add merchants store ────────────────────────────────
+      if (oldVersion < 2) {
+        const mer = database.createObjectStore('merchants', {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+        mer.createIndex('by_name', 'name', { unique: true });
 
-      const cat = database.createObjectStore('categories', {
-        keyPath: 'id',
-        autoIncrement: true,
-      });
-      cat.createIndex('by_name', 'name', { unique: true });
+        // Add merchantId field to transactions if upgrading from v1
+        // Note: Can't modify existing records in upgrade, so we mark them
+        // as needing merchant extraction on next data load
+      }
 
-      const tag = database.createObjectStore('tags', {
-        keyPath: 'id',
-        autoIncrement: true,
-      });
-      tag.createIndex('by_tx', 'txId');
-      tag.createIndex('by_category', 'categoryId');
-      tag.createIndex('by_tx_cat', ['txId', 'categoryId'], { unique: true });
+      // ── v1: Initial schema (runs on first install) ───────────────────
+      if (oldVersion === 0) {
+        const tx = database.createObjectStore('transactions', {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+        tx.createIndex('by_date', 'date');
+        tx.createIndex('by_type', 'type');
+        tx.createIndex('by_upload', 'uploadId');
 
-      database.createObjectStore('uploads', {
-        keyPath: 'id',
-        autoIncrement: true,
-      });
+        const cat = database.createObjectStore('categories', {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+        cat.createIndex('by_name', 'name', { unique: true });
+
+        const tag = database.createObjectStore('tags', {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+        tag.createIndex('by_tx', 'txId');
+        tag.createIndex('by_category', 'categoryId');
+        tag.createIndex('by_tx_cat', ['txId', 'categoryId'], { unique: true });
+
+        database.createObjectStore('uploads', {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+      }
     },
   });
   return _database;
@@ -148,9 +164,53 @@ export async function getUploads() {
   return database.getAll('uploads');
 }
 
+export async function getMerchants() {
+  const database = await getDB();
+  return database.getAll('merchants');
+}
+
+export async function addMerchant(name, color = '#2a4a7f') {
+  const database = await getDB();
+  return database.add('merchants', { name, color });
+}
+
+export async function updateMerchant(id, name, color) {
+  const database = await getDB();
+  const tx = database.transaction(['merchants'], 'readwrite');
+  const store = tx.objectStore('merchants');
+  const merchant = { id, name, color };
+  await store.put(merchant);
+  await tx.done;
+}
+
+export async function deleteMerchant(id) {
+  const database = await getDB();
+  const tx = database.transaction('transactions', 'readwrite');
+  const allTxs = await tx.objectStore('transactions').getAll();
+  for (const transaction of allTxs) {
+    if (transaction.merchantId === id) {
+      transaction.merchantId = null;
+      await tx.objectStore('transactions').put(transaction);
+    }
+  }
+  await tx.done;
+  await database.delete('merchants', id);
+}
+
+export async function updateTransactionMerchant(txId, merchantId) {
+  const database = await getDB();
+  const tx = database.transaction('transactions', 'readwrite');
+  const transaction = await tx.objectStore('transactions').get(txId);
+  if (transaction) {
+    transaction.merchantId = merchantId;
+    await tx.objectStore('transactions').put(transaction);
+  }
+  await tx.done;
+}
+
 export async function clearAll() {
   const database = await getDB();
-  const stores = ['transactions', 'categories', 'tags', 'uploads'];
+  const stores = ['transactions', 'categories', 'tags', 'uploads', 'merchants'];
   const t = database.transaction(stores, 'readwrite');
   await Promise.all(stores.map((s) => t.objectStore(s).clear()));
   await t.done;

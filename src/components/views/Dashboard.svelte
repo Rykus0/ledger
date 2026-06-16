@@ -1,21 +1,27 @@
 <script>
-  import { filteredTxs, categories, tags, summary } from '../../stores/data.js';
+  import {
+    filteredTxs,
+    categories,
+    merchants,
+    tags,
+    summary,
+  } from '../../stores/data.js';
+  import { spendForMerchant } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
   import SpendingByMonth from '../charts/SpendingByMonth.svelte';
   import SpendingByCategory from '../charts/SpendingByCategory.svelte';
+  import SpendingByMerchant from '../charts/SpendingByMerchant.svelte';
 
-  // Top 10 merchants by spend
-  $: topMerchants = (() => {
-    const map = {};
-    for (const tx of $filteredTxs) {
-      if (tx.type !== 'DEBIT') continue;
-      const key = tx.description.slice(0, 40);
-      map[key] = (map[key] || 0) + tx.amount;
-    }
-    return Object.entries(map)
-      .toSorted((a, b) => b[1] - a[1])
-      .slice(0, 10);
-  })();
+  // Top merchants by spend
+  $: topMerchants = $merchants
+    .map((m) => ({
+      id: m.id,
+      name: m.name,
+      spend: spendForMerchant(m.id, $filteredTxs),
+    }))
+    .filter((m) => m.spend > 0)
+    .toSorted((a, b) => b.spend - a.spend)
+    .slice(0, 10);
 </script>
 
 <div class="dashboard">
@@ -57,19 +63,33 @@
     </div>
   </div>
 
+  <div class="chart-box">
+    <h3>By Merchant</h3>
+    <SpendingByMerchant merchants={$merchants} transactions={$filteredTxs} />
+  </div>
+
   <div class="section">
     <h3>Top Merchants</h3>
-    <table>
-      <thead><tr><th>Description</th><th class="r">Amount</th></tr></thead>
-      <tbody>
-        {#each topMerchants as [desc, amt] (desc)}
-          <tr>
-            <td class="desc">{desc}</td>
-            <td class="r debit">{usd(amt)}</td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
+    {#if topMerchants.length === 0}
+      <p class="muted">No merchant data yet.</p>
+    {:else}
+      <table>
+        <thead><tr><th>Merchant</th><th class="r">Amount</th></tr></thead>
+        <tbody>
+          {#each topMerchants as merchant (merchant.id)}
+            <tr
+              class="clickable"
+              on:click={() => {
+                // Could filter to merchant here
+              }}
+            >
+              <td class="desc">{merchant.name}</td>
+              <td class="r debit">{usd(merchant.spend)}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
   </div>
 </div>
 

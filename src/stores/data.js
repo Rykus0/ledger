@@ -12,11 +12,18 @@ import {
   updateCategory as databaseUpdateCategory,
   tagTransaction as databaseTag,
   untagTransaction as databaseUntag,
+  getMerchants,
+  addMerchant as databaseAddMerchant,
+  updateMerchant as databaseUpdateMerchant,
+  deleteMerchant as databaseDeleteMerchant,
+  updateTransactionMerchant,
   clearAll,
 } from '../lib/database.js';
+import { extractMerchant } from '../lib/parse.js';
 
 export const transactions = writable([]); // Initialize with empty array to ensure iterability
 export const categories = writable([]);
+export const merchants = writable([]);
 export const tags = writable([]); // [{ id, txId, categoryId }]
 export const uploads = writable([]);
 
@@ -28,14 +35,25 @@ export const searchQuery = writable('');
 // Category filter store - single value still OK since categories are typically one at a time
 export const filterCategory = writable(null);
 
+// Merchant filter store - single value
+export const filterMerchant = writable(null);
+
 // ── Sort state stores (one per column) ───────────────────────────────
 export const sortColumn = writable('date'); // 'date' | 'description' | ...
 export const sortDirection = writable('asc'); // 'asc' | 'desc'
 
 // Derived: transactions after filters
 export const filteredTxs = derived(
-  [transactions, filterYear, filterMonth, filterCategory, tags, searchQuery],
-  ([$txs, $year, $month, $category, $tags, $q]) => {
+  [
+    transactions,
+    filterYear,
+    filterMonth,
+    filterCategory,
+    filterMerchant,
+    tags,
+    searchQuery,
+  ],
+  ([$txs, $year, $month, $category, $merchant, $tags, $q]) => {
     const q = $q.toLowerCase();
     return $txs.filter((tx) => {
       // Year filter - AND logic: if array is not empty, tx.year must match ALL selected years
@@ -43,11 +61,18 @@ export const filteredTxs = derived(
 
       // Month filter - AND logic: if array is not empty, tx.month must match ALL selected months
       if ($month.length > 0 && !$month.includes(tx.month)) return false;
+
+      // Category filter
       if ($category === 'uncategorized') {
         return isUncategorized(tx.id, $tags);
       } else if ($category) {
         return hasCategoryId(tx.id, $category.id, $tags);
       }
+
+      // Merchant filter
+      if ($merchant && tx.merchantId !== $merchant.id) return false;
+
+      // Search filter
       if (q && !tx.description.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -139,22 +164,55 @@ export const summary = derived(filteredTxs, ($txs) => {
 
 // ── Load everything from IndexedDB ──────────────────────────────────
 export async function loadAll() {
-  const [txs, cats, tgs, ups] = await Promise.all([
+  const [txs, cats, tgs, ups, mercs] = await Promise.all([
     getTransactions(),
     getCategories(),
     getAllTags(),
     getUploads(),
+    getMerchants(),
   ]);
   transactions.set(txs);
   categories.set(cats);
   tags.set(tgs);
   uploads.set(ups);
+  merchants.set(mercs);
 }
 
 // ── CSV Import ───────────────────────────────────────────────────────
 export async function importCSV(rows, fileName) {
   const uploadId = await logUpload(fileName, rows.length);
   const normalized = rows.map((r) => normalizeRow(r, uploadId));
+
+  // Extract unique merchant names from descriptions
+  const merchantNames = new Set();
+  for (const tx of normalized) {
+    const merchantName = extractMerchant(tx.description);
+    if (merchantName) merchantNames.add(merchantName);
+  }
+
+  // Create merchants in database and map name → id
+  const merchantMap = new Map();
+  const existingMerchants = await getMerchants();
+  const existingMap = new Map(existingMerchants.map((m) => [m.name, m.id]));
+
+  for (const name of merchantNames) {
+    if (existingMap.has(name)) {
+      merchantMap.set(name, existingMap.get(name));
+    } else {
+      const id = await databaseAddMerchant(name);
+      merchantMap.set(name, id);
+    }
+  }
+
+  // Assign merchantId to each transaction
+  for (const tx of normalized) {
+    const merchantName = extractMerchant(tx.description);
+    tx.merchantId =
+      merchantName && merchantMap.has(merchantName)
+        ? merchantMap.get(merchantName)
+        : null;
+  }
+
   await insertTransactions(normalized);
   await loadAll();
   return normalized.length;
@@ -178,6 +236,7 @@ function normalizeRow(r, uploadId) {
     checkNumber: r['CheckNumber'] || null,
     balance: Number.parseFloat(r['Balance'] || 0) || 0,
     refNo: r['ReferenceNo.'] || null,
+    merchantId: null, // Will be assigned during importCSV
   };
 }
 
@@ -224,6 +283,35 @@ export async function untagTx(txId, categoryId) {
 
 export async function bulkTagTx(categoryId) {
   await Promise.all(get(filteredTxs).map((tx) => tagTx(tx.id, categoryId)));
+}
+
+// ── Merchants ────────────────────────────────────────────────────────
+export async function addMerchant(name, color) {
+  await databaseAddMerchant(name, color);
+  await loadAll();
+}
+
+export async function removeMerchant(id) {
+  await databaseDeleteMerchant(id);
+  await loadAll();
+}
+
+export async function updateMerchant(id, name, color) {
+  await databaseUpdateMerchant(id, name, color);
+  await loadAll();
+}
+
+export async function reassignMerchant(txId, merchantId) {
+  await updateTransactionMerchant(txId, merchantId);
+  const txs = await getTransactions();
+  transactions.set(txs);
+}
+
+// Helper to calculate spending for a merchant
+export function spendForMerchant(merchantId, txs) {
+  return txs
+    .filter((tx) => tx.merchantId === merchantId && tx.type === 'DEBIT')
+    .reduce((sum, tx) => sum + tx.amount, 0);
 }
 
 // Helper to check if transaction has category

@@ -4,10 +4,12 @@
     sortColumn,
     sortDirection,
     categories,
+    merchants,
     tags,
     searchQuery,
     tagTx,
     untagTx,
+    reassignMerchant,
   } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
   import BulkActions from '../ui/BulkActions.svelte';
@@ -44,6 +46,10 @@
     sortColumn.set($sortColumn);
     sortDirection.set($sortDirection);
   }
+
+  async function handleMerchantChange(txId, merchantId) {
+    await reassignMerchant(txId, merchantId);
+  }
 </script>
 
 <div class="transactions">
@@ -76,6 +82,10 @@
             {#if $sortColumn === 'amount' && $sortDirection === 'desc'}↓{/if}</th
           >
           <th>Balance</th>
+          <th on:click={() => toggleSort('merchant')}
+            >Merchant {#if $sortColumn === 'merchant' && $sortDirection === 'asc'}↑{/if}
+            {#if $sortColumn === 'merchant' && $sortDirection === 'desc'}↓{/if}</th
+          >
           <th on:click={() => toggleSort('tags')}
             >Tags {#if $sortColumn === 'tags' && $sortDirection === 'asc'}↑{/if}
             {#if $sortColumn === 'tags' && $sortDirection === 'desc'}↓{/if}</th
@@ -85,6 +95,7 @@
       <tbody>
         {#each $sortedTxs as tx (tx.id)}
           {@const txCats = getCatsForTx(tx.id, $tags, $categories)}
+          {@const txMerchant = $merchants.find((m) => m.id === tx.merchantId)}
           <tr
             class:selected={selectedTx === tx.id}
             on:click={() => (selectedTx = selectedTx === tx.id ? null : tx.id)}
@@ -99,6 +110,18 @@
               {tx.type === 'DEBIT' ? '−' : '+'}{usd(tx.amount)}
             </td>
             <td class="r muted">{usd(tx.balance)}</td>
+            <td class="merchant-cell">
+              {#if txMerchant}
+                <span
+                  class="merchant-tag"
+                  style="background-color:{txMerchant.color}"
+                >
+                  {txMerchant.name}
+                </span>
+              {:else}
+                <span class="muted">—</span>
+              {/if}
+            </td>
             <td>
               <div class="tag-cell">
                 {#each txCats as cat (cat.id)}
@@ -114,9 +137,32 @@
 
           {#if selectedTx === tx.id}
             <tr class="detail-row">
-              <td colspan="6">
+              <td colspan="7">
                 <div class="detail">
                   <p class="muted" style="margin-bottom: var(--s3)">
+                    Assign merchant:
+                  </p>
+                  <div class="merchant-select">
+                    <select
+                      value={tx.merchantId || ''}
+                      on:change={(event) => {
+                        const merchantId = event.target.value
+                          ? Number.parseInt(event.target.value, 10)
+                          : null;
+                        handleMerchantChange(tx.id, merchantId);
+                      }}
+                    >
+                      <option value="">Unassigned</option>
+                      {#each $merchants as merchant (merchant.id)}
+                        <option value={merchant.id}>{merchant.name}</option>
+                      {/each}
+                    </select>
+                  </div>
+
+                  <p
+                    class="muted"
+                    style="margin-top: var(--s4); margin-bottom: var(--s3)"
+                  >
                     Assign categories:
                   </p>
                   <div class="cat-toggles">
@@ -243,12 +289,42 @@
     border-radius: 20px;
   }
 
+  .merchant-cell {
+    min-width: 120px;
+  }
+
+  .merchant-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--radius);
+    color: white;
+    font-size: 10px;
+    font-weight: 500;
+  }
+
   .detail-row td {
     background: #eee9df;
   }
   .detail {
     padding: var(--s3);
   }
+
+  .merchant-select select {
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .merchant-select select:focus {
+    outline: none;
+    border-color: var(--ink-muted);
+  }
+
   .cat-toggles {
     display: flex;
     gap: var(--s2);

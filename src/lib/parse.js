@@ -77,3 +77,84 @@ function normalizeRow(raw, uploadId) {
     checkNumber: get(['checknumber', 'check#', 'checkno']) || null,
   };
 }
+
+/**
+ * Extract a merchant name from a transaction description.
+ * Returns a normalized merchant name or null if the description
+ * doesn't represent a merchant transaction (e.g., transfers).
+ *
+ * Examples:
+ *   "WHOLE FOODS #123 - MARKET" → "Whole Foods"
+ *   "AMAZON.COM AMZN.COM/BILL" → "Amazon.com"
+ *   "STARBUCKS #45678" → "Starbucks"
+ *   "TRANSFER TO SAVINGS" → null
+ *   "ATM WITHDRAWAL" → null
+ */
+export function extractMerchant(description) {
+  if (!description || typeof description !== 'string') return null;
+
+  const desc = description.trim();
+
+  // Filter out transfers, internal movements, and non-merchant transactions
+  const excludePatterns = [
+    /TRANSFER\s/i,
+    /^WEB\sTXFR\s/i, // Transfer
+    /^ATM\s/i,
+    /^DEBIT CARD REVERSAL/i,
+    /^WITHDRAWAL/i,
+    /^DEPOSIT/i,
+    /^SURCHARGE/i,
+    /^ACH DEBIT/i,
+    /^ACH CREDIT/i,
+    /ACH PMT\s/i,
+    /DIRECT DEP\s/i,
+    /^WIRE\s/i,
+    /CHECK\s/i,
+    /^PAYMENT FROM/i,
+    /^PAYMENT TO/i,
+    /^FEE/i,
+    /^INTEREST/i,
+  ];
+
+  if (excludePatterns.some((pattern) => pattern.test(desc))) {
+    return null;
+  }
+
+  // Extract the merchant part (before store number or extra descriptors)
+  // Remove patterns like " #123", " (REF", " - ", etc.
+  let merchant = desc
+    .replace(
+      /^(DBT|REC|POS|DDA)\s+(CRD|POS|DEB|RTN)\s+\d+\s+[0-9a-z]+\s+/iu,
+      ''
+    ) // Replace transaction type and codes
+    .replaceAll(/(pietrosanti|jessica|thomas)/gi, '') // remove customer names
+    .replace(
+      /\w+\s+[a-z]{2}\s+\d+.*\s+(ave|dr|st|rd|tpk|hwy|avenue|road|pl|street|)(\s[news])?\b/i,
+      ''
+    ) // remove addresses
+    .replace(/\s#\d+/u, '') // Remove " #123..." (store numbers)
+    .replace(/\s\(REF/u, '') // Remove " (REF...)"
+    .replace(/\s-\s.*/u, '') // Remove " - ..." (trailing descriptors)
+    .replace(/\s\d+$/u, '') // Remove trailing digits
+    .trim();
+
+  // Clean up common patterns
+  merchant = merchant
+    .replace(/\/.+$/u, '') // Remove " /..." (URL paths)
+    .trim();
+
+  if (!merchant || merchant.length < 2) return null;
+
+  // Normalize to title case (capitalize first letter of each word)
+  merchant = toTitleCase(merchant);
+
+  return merchant;
+}
+
+function toTitleCase(value) {
+  return value
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}

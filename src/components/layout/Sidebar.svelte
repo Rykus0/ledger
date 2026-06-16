@@ -2,9 +2,11 @@
   import { view, navigate } from '../../stores/nav.js';
   import {
     categories,
+    merchants,
     filterYear,
     filterMonth,
     filterCategory,
+    filterMerchant,
   } from '../../stores/data.js';
   import { MONTHS } from '../../lib/format.js';
 
@@ -12,6 +14,7 @@
     { id: 'dashboard', label: 'Overview' },
     { id: 'transactions', label: 'Transactions' },
     { id: 'categories', label: 'Categories' },
+    { id: 'merchants', label: 'Merchants' },
     { id: 'uploads', label: 'Data / Uploads' },
     { id: 'recurring', label: 'Planning' },
   ];
@@ -101,6 +104,20 @@
         class="chip"
         class:active={$filterCategory === c}
         on:click={() => filterCategory.set(c)}>{c.name}</button
+      >
+    {/each}
+
+    <p class="filter-label" style="margin-top: var(--s4)">Merchant</p>
+    <button
+      class="chip"
+      class:active={$filterMerchant === null}
+      on:click={() => filterMerchant.set(null)}>All</button
+    >
+    {#each $merchants as m (m.id)}
+      <button
+        class="chip"
+        class:active={$filterMerchant === m}
+        on:click={() => filterMerchant.set(m)}>{m.name}</button
       >
     {/each}
   </div>

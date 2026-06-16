@@ -6,18 +6,10 @@
 
   // Recurring transaction detection algorithm
   $: recurringList = (() => {
-    const vendorGroups = {};
-
     // Group all debit transactions by vendor (first 40 chars)
-    for (const tx of $filteredTxs) {
-      if (tx.type !== 'DEBIT') continue;
-
-      const vendor = tx.description.slice(0, 40);
-      if (!vendorGroups[vendor]) {
-        vendorGroups[vendor] = [];
-      }
-      vendorGroups[vendor].push(tx);
-    }
+    const vendorGroups = groupByVendor(
+      $filteredTxs.filter((tx) => tx.type !== 'DEBIT')
+    );
 
     // Identify recurring transactions
     const recurring = [];
@@ -85,9 +77,23 @@
     return recurring.toSorted((a, b) => b.average - a.average);
   })();
 
-  function formatDateShort(dateStr, year, month) {
+  function groupByVendor(transactions) {
+    const vendorGroups = {};
+
+    for (const tx of transactions) {
+      const vendor = tx.description.slice(0, 40);
+      if (!vendorGroups[vendor]) {
+        vendorGroups[vendor] = [];
+      }
+      vendorGroups[vendor].push(tx);
+    }
+
+    return vendorGroups;
+  }
+
+  function formatDateShort(dateString, year, month) {
     // dateStr is like "1/2/2025", just return month/day for compactness
-    return `${monthName(month)} ${dateStr.split('/')[1]}`;
+    return `${monthName(month)} ${dateString.split('/')[1]}`;
   }
 </script>
 

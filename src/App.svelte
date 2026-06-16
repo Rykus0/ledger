@@ -9,6 +9,7 @@
   import Dashboard from './components/views/Dashboard.svelte';
   import Transactions from './components/views/Transactions.svelte';
   import Categories from './components/views/Categories.svelte';
+  import Merchants from './components/views/Merchants.svelte';
   import Uploads from './components/views/Uploads.svelte';
   import Recurring from './components/views/Recurring.svelte';
 
@@ -26,6 +27,8 @@
       <Transactions />
     {:else if $view === 'categories'}
       <Categories />
+    {:else if $view === 'merchants'}
+      <Merchants />
     {:else if $view === 'uploads'}
       <Uploads />
     {:else if $view === 'recurring'}
