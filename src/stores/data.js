@@ -155,7 +155,12 @@ function sortDescending(column) {
 export const summary = derived(filteredTxs, ($txs) => {
   let debits = 0,
     credits = 0;
-  for (const tx of $txs) {
+  for (const tx of $txs.filter((t) => {
+    return (
+      !t.description.startsWith('WEB TXFR') &&
+      !t.description.includes('TRANSFER')
+    );
+  })) {
     if (tx.type === 'DEBIT') debits += Math.abs(tx.amount);
     if (tx.type === 'CREDIT') credits += Math.abs(tx.amount);
   }
