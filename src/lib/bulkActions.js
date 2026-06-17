@@ -2,16 +2,20 @@ import { bulkTagTx, bulkMerchantTx } from '../stores/data.js';
 import { getCategories, getMerchants } from '../lib/database.js';
 
 const categoryList = await getCategories();
-const categoryOptions = categoryList.map((cat) => ({
-  value: cat.id,
-  label: cat.name,
-}));
+const categoryOptions = categoryList
+  .toSorted((a, b) => a.name > b.name)
+  .map((cat) => ({
+    value: cat.id,
+    label: cat.name,
+  }));
 
 const merchantList = await getMerchants();
-const merchantOptions = merchantList.map((merchant) => ({
-  value: merchant.id,
-  label: merchant.name,
-}));
+const merchantOptions = merchantList
+  .toSorted((a, b) => a.name > b.name)
+  .map((merchant) => ({
+    value: merchant.id,
+    label: merchant.name,
+  }));
 
 export const actions = [
   {
