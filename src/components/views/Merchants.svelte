@@ -87,8 +87,10 @@
                 }}
               />
               <input type="color" bind:value={editColor} />
-              <button on:click={handleSave}>Save</button>
-              <button on:click={cancelEdit} class="secondary">Cancel</button>
+              <Button prominence="primary" on:click={handleSave}>Save</Button>
+              <Button prominence="secondary" on:click={cancelEdit}
+                >Cancel</Button
+              >
             </div>
           {:else}
             <!-- Display mode -->
@@ -104,15 +106,18 @@
                 </div>
               </div>
               <div class="actions">
-                <button on:click={() => startEdit(merchant)} class="edit-btn">
+                <Button
+                  prominence="secondary"
+                  on:click={() => startEdit(merchant)}
+                >
                   Edit
-                </button>
-                <button
+                </Button>
+                <Button
+                  prominence="urgent"
                   on:click={() => handleDelete(merchant.id)}
-                  class="delete-btn"
                 >
                   Delete
-                </button>
+                </Button>
               </div>
             </div>
           {/if}
@@ -167,22 +172,6 @@
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     cursor: pointer;
-  }
-
-  .form button {
-    padding: var(--s2) var(--s4);
-    background: var(--accent-tag);
-    color: white;
-    border: none;
-    border-radius: var(--radius);
-    font-family: var(--font-mono);
-    cursor: pointer;
-    font-weight: 500;
-    transition: background 0.2s;
-  }
-
-  .form button:hover {
-    background: #1f3a5f;
   }
 
   .list {
