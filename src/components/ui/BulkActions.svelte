@@ -22,6 +22,12 @@
   />
 
   {#if currentBulkAction !== noBulkAction}
-    <BulkActionForm action={actions[currentBulkAction]} />
+    <BulkActionForm
+      action={actions[currentBulkAction]}
+      on:cancel={() => {
+        console.log('hi');
+        currentBulkAction = noBulkAction;
+      }}
+    />
   {/if}
 </div>

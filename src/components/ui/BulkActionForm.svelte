@@ -1,5 +1,12 @@
 <script>
+  import { createEventDispatcher } from 'svelte';
   export let action;
+
+  const dispatch = createEventDispatcher();
+
+  function handleCancel() {
+    dispatch('cancel');
+  }
 </script>
 
 <form class="bulk-form" on:submit={action.handler}>
@@ -28,6 +35,6 @@
 
   <footer class="form-actions">
     <button type="submit">Confirm</button>
-    <button type="button">Cancel</button>
+    <button type="button" on:click={handleCancel}>Cancel</button>
   </footer>
 </form>
