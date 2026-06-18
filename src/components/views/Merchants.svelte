@@ -7,6 +7,7 @@
     spendForMerchant,
   } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
+  import Button from '../ui/Button.svelte';
 
   let newName = '';
   let newColor = '#2a4a7f';
@@ -60,7 +61,7 @@
       on:keydown={handleKeyDown}
     />
     <input type="color" bind:value={newColor} />
-    <button on:click={handleAdd}>Add Merchant</button>
+    <Button on:click={handleAdd} prominence="primary">Add Merchant</Button>
   </div>
 
   <!-- Merchants list -->
