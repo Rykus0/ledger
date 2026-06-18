@@ -1,5 +1,10 @@
 <script>
-  import { filteredTxs, merchants } from '../../stores/data.js';
+  import {
+    filteredTxs,
+    merchants,
+    summary,
+    totalMonths,
+  } from '../../stores/data.js';
   import { usd, monthName } from '../../lib/format.js';
 
   let tolerance = 10; // percentage
@@ -77,6 +82,12 @@
     return recurring.toSorted((a, b) => b.total - a.total);
   })();
 
+  $: recurringTotalMonthly = (() =>
+    recurringList.reduce((sum, item) => sum + item.average, 0))();
+
+  // Total monthly income from filtered transactions (excluding transfers)
+  $: totalIncomeMonthly = (() => $summary.credits / $totalMonths)();
+
   function groupByMonth(transactions) {
     const monthMap = {};
     for (const tx of transactions) {
@@ -110,25 +121,41 @@
 </script>
 
 <div class="recurring">
-  <h2>Planning</h2>
+  <header>
+    <h2>Planning</h2>
 
-  <div class="controls">
-    <label for="tolerance">Amount tolerance (%):</label>
-    <input
-      id="tolerance"
-      type="number"
-      bind:value={tolerance}
-      min="0"
-      max="50"
-      step="1"
-    />
-    <span class="tolerance-hint"
-      >{tolerance}% allows ±{(
-        (tolerance / 100) *
-        (recurringList[0]?.average || 100)
-      ).toFixed(2)}</span
-    >
-  </div>
+    <div class="controls">
+      <label for="tolerance">Amount tolerance (%):</label>
+      <input
+        id="tolerance"
+        type="number"
+        bind:value={tolerance}
+        min="0"
+        max="50"
+        step="1"
+      />
+      <span class="tolerance-hint"
+        >{tolerance}% allows ±{(
+          (tolerance / 100) *
+          (recurringList[0]?.average || 100)
+        ).toFixed(2)}</span
+      >
+    </div>
+
+    <div class="card">
+      <h3>Total monthly spending</h3>
+
+      <p>{usd(recurringTotalMonthly)}</p>
+    </div>
+
+    <div class="card">
+      <h3>Total monthly earning</h3>
+
+      <p style="color: var(--accent-credit); font-weight: 600;">
+        {usd(totalIncomeMonthly)}
+      </p>
+    </div>
+  </header>
 
   {#if recurringList.length === 0}
     <div class="empty">
@@ -148,6 +175,16 @@
           <th class="amount">Total</th>
           <th class="count">Count</th>
           <th>Last Occurrence</th>
+        </tr>
+        <tr>
+          <td></td>
+          <td class="amount">
+            {usd(recurringTotalMonthly)}
+          </td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td></td>
         </tr>
       </thead>
       <tbody>
@@ -186,6 +223,14 @@
     font-family: var(--font-display);
     font-size: 1.75rem;
     margin: 0;
+    width: 100%;
+    flex: 0 0 100%;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
   }
 
   .controls {
@@ -215,6 +260,13 @@
     font-size: 0.9rem;
     background-color: var(--paper);
     color: var(--ink);
+  }
+
+  .card {
+    background-color: var(--paper-warm);
+    color: var(--ink);
+    font-family: var(--font-display);
+    padding: var(--s4);
   }
 
   .tolerance-hint {
@@ -248,9 +300,12 @@
     width: 100%;
     border-collapse: collapse;
     font-family: var(--font-mono);
+    background: var(--paper);
   }
 
   thead {
+    position: sticky;
+    top: 0;
     background-color: var(--paper-warm);
     border-bottom: 2px solid var(--rule);
   }

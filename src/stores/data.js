@@ -79,6 +79,17 @@ export const filteredTxs = derived(
   }
 );
 
+export const totalMonths = derived([filteredTxs], ([$txs]) => {
+  const months = new Set();
+
+  for (const tx of $txs) {
+    const d = new Date(tx.date);
+    months.add(`${d.getMonth() + 1}/${d.getFullYear()}`);
+  }
+
+  return months.size;
+});
+
 // Derived: transactions after filters AND sorting
 export const sortedTxs = derived(
   [filteredTxs, sortColumn, sortDirection],
