@@ -53,17 +53,20 @@
 </script>
 
 <div class="transactions">
-  <div class="toolbar">
+  <header>
     <h2>Transactions</h2>
-    <input
-      class="search"
-      type="search"
-      placeholder="Search descriptions…"
-      bind:value={$searchQuery}
-    />
-  </div>
 
-  <BulkActions />
+    <div class="toolbar">
+      <input
+        class="search"
+        type="search"
+        placeholder="Search descriptions…"
+        bind:value={$searchQuery}
+      />
+
+      <BulkActions />
+    </div>
+  </header>
 
   <div class="table-wrap">
     <table>
@@ -200,9 +203,14 @@
     gap: var(--s4);
     height: 100%;
   }
+  header {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s5);
+  }
   .toolbar {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--s5);
   }
   h2 {

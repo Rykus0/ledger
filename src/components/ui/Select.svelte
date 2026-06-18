@@ -1,8 +1,10 @@
 <script>
   export let id = generateUniqueId();
   export let options;
+  export let name;
   export let value;
   export let label;
+  export let required;
   export let placeholderValue = '';
   export let placeholderLabel = '';
 
@@ -12,7 +14,7 @@
 </script>
 
 <label for={id}>{label}</label>
-<select {id} bind:value>
+<select {id} {name} {required} bind:value>
   <option value={placeholderValue}>{placeholderLabel}</option>
 
   {#each options as option (option.value)}

@@ -31,3 +31,9 @@
     />
   {/if}
 </div>
+
+<style>
+  .bulk-actions {
+    position: relative;
+  }
+</style>

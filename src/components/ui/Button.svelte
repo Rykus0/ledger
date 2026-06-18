@@ -1,5 +1,6 @@
 <script>
   export let prominence;
+  export let type = 'button';
 
   const prominenceValues = new Set(['primary', 'secondary', 'urgent']);
 
@@ -10,9 +11,7 @@
   }
 </script>
 
-<button type="button" class="button button--{prominence}" on:click
-  ><slot /></button
->
+<button {type} class="button button--{prominence}" on:click><slot /></button>
 
 <style>
   .button {
