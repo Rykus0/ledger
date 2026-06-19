@@ -72,6 +72,8 @@ ledger/
         │   ├── Dashboard.svelte     KPIs, charts, top merchants
         │   ├── Transactions.svelte  Table, search, inline tagging
         │   ├── Categories.svelte    CRUD for categories
+        │   ├── Merchants.svelte     CRUD for merchants
+        │   ├── Recurring.svelte     Table, KPIs, recurring transactions
         │   └── Uploads.svelte       Drop zone + upload history
         └── charts/
             ├── SpendingByMonth.svelte     Bar chart (Chart.js)
@@ -92,6 +94,7 @@ new utility functions in `src/lib/`.
 | -------------- | ------------- | ----------------------------------------------------- |
 | `transactions` | autoincrement | `by_date`, `by_type`, `by_upload`                     |
 | `categories`   | autoincrement | `by_name` (unique)                                    |
+| `merchants`    | autoincrement | `by_name` (unique)                                    |
 | `tags`         | autoincrement | `by_tx`, `by_category`, `by_tx_cat` (unique compound) |
 | `uploads`      | autoincrement | —                                                     |
 
@@ -115,6 +118,7 @@ Components never import from `database.js` directly — they use `src/stores/dat
   checkNumber,   // string | null
   balance,       // running balance
   refNo,         // string | null
+  merchantId,    // string | null
 }
 ```
 
