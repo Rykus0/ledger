@@ -1,20 +1,22 @@
 import { openDB } from 'idb';
 
 const DB_NAME = 'ledger';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 let _database = null;
 
 export async function getDB() {
   if (_database) return _database;
   _database = await openDB(DB_NAME, DB_VERSION, {
     upgrade(database, oldVersion) {
-      // ── v1 → v2: Add merchants store ────────────────────────────────
+      // ── v2 → v3: Add original_name field to merchants ───────────────
       if (oldVersion < 2) {
         const mer = database.createObjectStore('merchants', {
           keyPath: 'id',
           autoIncrement: true,
         });
         mer.createIndex('by_name', 'name', { unique: true });
+        // Add originalName index for lookups during CSV import (unique constraint enforced)
+        mer.createIndex('originalName', 'originalName', { unique: true });
 
         // Add merchantId field to transactions if upgrading from v1
         // Note: Can't modify existing records in upgrade, so we mark them
@@ -171,7 +173,7 @@ export async function getMerchants() {
 
 export async function addMerchant(name, color = '#2a4a7f') {
   const database = await getDB();
-  return database.add('merchants', { name, color });
+  return database.add('merchants', { name, color, originalName: name });
 }
 
 export async function updateMerchant(id, name, color) {

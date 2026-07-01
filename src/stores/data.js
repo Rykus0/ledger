@@ -209,7 +209,12 @@ export async function importCSV(rows, fileName) {
   // Create merchants in database and map name → id
   const merchantMap = new Map();
   const existingMerchants = await getMerchants();
-  const existingMap = new Map(existingMerchants.map((m) => [m.name, m.id]));
+  const existingMap = new Map();
+
+  for (const m of existingMerchants) {
+    existingMap.set(m.original_name, m.id);
+    existingMap.set(m.name, m.id);
+  }
 
   for (const name of merchantNames) {
     if (existingMap.has(name)) {
@@ -314,6 +319,13 @@ function isUncategorized(txId, tags) {
 
 function getTxTags(txId, tags) {
   return tags.filter((t) => t.txId === txId).map((t) => t.categoryId);
+}
+
+// Helper to get original merchant name from transaction (for CSV import lookups)
+/** @param {import('../lib/database.js').TransactionWithOriginalName} tx */
+export function getOriginalMerchantName(txId) {
+  const allTxs = get(transactions);
+  return allTxs.find((tx) => tx.id === txId)?.original_name;
 }
 
 // ── Merchants ────────────────────────────────────────────────────────
