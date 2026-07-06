@@ -122,7 +122,7 @@
 
 <div class="recurring">
   <header>
-    <h2>Planning</h2>
+    <h2>Recurring Transactions</h2>
 
     <div class="controls">
       <label for="tolerance">Amount tolerance (%):</label>
