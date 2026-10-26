@@ -4,14 +4,14 @@
 
 ## Uploads
 
-- Specify column structure and mapping to Ledger data
+- User specified column structure and mapping to Ledger data
 
 ## Transactions
 
 ## Merchants
 
 - Keep the original merchant name. All others matching that name will reuse this merchant instead of creating a new one.
-- Merge merchants - original name becomes a list, update logic for managing and matching original names
+- \*Merge merchants - original name becomes a list, update logic for managing and matching original names
 - Randomize color for merchants, like categories
 
 ## Categorization
@@ -35,6 +35,7 @@
 
 ## Budget and Planning
 
+- Show monthly/yearly breakdown for each recurring expense by vendor - depends on number of years/months analyzed?
 - Extract yearly recurring transactions
 - Separate panel for budgeting using monthly income (selected sources)
 - Transactions are selectable; only selected are displayed in the budget portion
