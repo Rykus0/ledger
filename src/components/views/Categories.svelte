@@ -7,21 +7,11 @@
     removeCategory,
     updateCategory,
   } from '../../stores/data.js';
-  import { usd } from '../../lib/format.js';
+  import { usd, generateRandomColor } from '../../lib/format.js';
 
   let name = '';
   let color = generateRandomColor();
   let editingId = null;
-
-  function generateRandomColor() {
-    return (
-      '#' +
-      // eslint-disable-next-line sonarjs/pseudo-random
-      Math.floor(Math.random() * 16_777_215)
-        .toString(16)
-        .padStart(6, '0')
-    );
-  }
 
   async function create() {
     if (!name.trim()) return;

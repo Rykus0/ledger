@@ -6,11 +6,11 @@
     removeMerchant,
     spendForMerchant,
   } from '../../stores/data.js';
-  import { usd } from '../../lib/format.js';
+  import { usd, generateRandomColor } from '../../lib/format.js';
   import Button from '../ui/Button.svelte';
 
   let newName = '';
-  let newColor = '#2a4a7f';
+  let newColor = generateRandomColor();
   let editingId = null;
   let editName = '';
   let editColor = '';
@@ -19,7 +19,7 @@
     if (!newName.trim()) return;
     await addMerchant(newName.trim(), newColor);
     newName = '';
-    newColor = '#2a4a7f';
+    newColor = generateRandomColor();
   }
 
   function handleKeyDown(event) {

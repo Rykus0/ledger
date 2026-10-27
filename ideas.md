@@ -12,7 +12,6 @@
 
 - Keep the original merchant name. All others matching that name will reuse this merchant instead of creating a new one.
 - \*Merge merchants - original name becomes a list, update logic for managing and matching original names
-- Randomize color for merchants, like categories
 
 ## Categorization
 
