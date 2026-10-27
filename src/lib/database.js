@@ -1,7 +1,7 @@
 import { openDB } from 'idb';
 
 const DB_NAME = 'ledger';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 let _database = null;
 
 export async function getDB() {
