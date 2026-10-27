@@ -8,21 +8,6 @@ export async function getDB() {
   if (_database) return _database;
   _database = await openDB(DB_NAME, DB_VERSION, {
     upgrade(database, oldVersion) {
-      // ── v2 → v3: Add original_name field to merchants ───────────────
-      if (oldVersion < 2) {
-        const mer = database.createObjectStore('merchants', {
-          keyPath: 'id',
-          autoIncrement: true,
-        });
-        mer.createIndex('by_name', 'name', { unique: true });
-        // Add originalName index for lookups during CSV import (unique constraint enforced)
-        mer.createIndex('originalName', 'originalName', { unique: true });
-
-        // Add merchantId field to transactions if upgrading from v1
-        // Note: Can't modify existing records in upgrade, so we mark them
-        // as needing merchant extraction on next data load
-      }
-
       // ── v1: Initial schema (runs on first install) ───────────────────
       if (oldVersion === 0) {
         const tx = database.createObjectStore('transactions', {
@@ -52,6 +37,23 @@ export async function getDB() {
           autoIncrement: true,
         });
       }
+
+      // ── v2 → v3: Add original_name field to merchants ───────────────
+      if (oldVersion < 2) {
+        const mer = database.createObjectStore('merchants', {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+        mer.createIndex('by_name', 'name', { unique: true });
+        // Add originalName index for lookups during CSV import (unique constraint enforced)
+        mer.createIndex('originalName', 'originalName', { unique: true });
+
+        // Add merchantId field to transactions if upgrading from v1
+        // Note: Can't modify existing records in upgrade, so we mark them
+        // as needing merchant extraction on next data load
+      }
+
+      // ── v3 → v4: No change ───────────────
     },
   });
   return _database;
