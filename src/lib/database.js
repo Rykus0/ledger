@@ -2,7 +2,7 @@ import { openDB } from 'idb';
 import { generateRandomColor } from './format.js';
 
 const DB_NAME = 'ledger';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 let _database = null;
 
 export async function getDB() {
