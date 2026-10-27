@@ -1,4 +1,5 @@
 import { openDB } from 'idb';
+import { generateRandomColor } from './format.js';
 
 const DB_NAME = 'ledger';
 const DB_VERSION = 4;
@@ -103,7 +104,7 @@ export async function getCategories() {
   return database.getAll('categories');
 }
 
-export async function addCategory(name, color = '#2a4a7f') {
+export async function addCategory(name, color = generateRandomColor()) {
   const database = await getDB();
   return database.add('categories', { name, color });
 }
@@ -173,7 +174,7 @@ export async function getMerchants() {
   return database.getAll('merchants');
 }
 
-export async function addMerchant(name, color = '#2a4a7f') {
+export async function addMerchant(name, color = generateRandomColor()) {
   const database = await getDB();
   return database.add('merchants', { name, color, originalName: name });
 }
