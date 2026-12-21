@@ -176,15 +176,23 @@ export async function getMerchants() {
 
 export async function addMerchant(name, color = generateRandomColor()) {
   const database = await getDB();
-  return database.add('merchants', { name, color, originalName: name });
+  const tx = database.transaction('merchants', 'readwrite');
+  const all = await tx.store.getAll();
+  const merchant = { name, color };
+  // A renamed merchant may still own this as its original (unique) name
+  if (!all.some((m) => m.originalName === name)) merchant.originalName = name;
+  const id = await tx.store.add(merchant);
+  await tx.done;
+  return id;
 }
 
 export async function updateMerchant(id, name, color) {
   const database = await getDB();
   const tx = database.transaction(['merchants'], 'readwrite');
   const store = tx.objectStore('merchants');
-  const merchant = { id, name, color };
-  await store.put(merchant);
+  const existing = await store.get(id);
+  // Keep originalName and any other stored fields; imports match on them
+  await store.put({ ...existing, id, name, color });
   await tx.done;
 }
 

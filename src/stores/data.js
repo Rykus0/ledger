@@ -64,9 +64,9 @@ export const filteredTxs = derived(
 
       // Category filter
       if ($category === 'uncategorized') {
-        return isUncategorized(tx.id, $tags);
-      } else if ($category) {
-        return hasCategoryId(tx.id, $category.id, $tags);
+        if (!isUncategorized(tx.id, $tags)) return false;
+      } else if ($category && !hasCategoryId(tx.id, $category.id, $tags)) {
+        return false;
       }
 
       // Merchant filter
@@ -92,73 +92,40 @@ export const totalMonths = derived([filteredTxs], ([$txs]) => {
 
 // Derived: transactions after filters AND sorting
 export const sortedTxs = derived(
-  [filteredTxs, sortColumn, sortDirection],
-  () => {
-    // Get current values from stores - use get() to avoid reactive reference issues in self-references
-    const $tss = get(filteredTxs);
-    const $column = get(sortColumn);
-    const $direction = get(sortDirection);
-
-    // Ensure we always return an array for iterability - handle undefined inputs gracefully
-
-    let txs = [];
-
-    if ($tss === null || $tss === undefined) {
-      return txs;
-    } else {
-      const array = Array.isArray($tss) ? $tss : [$tss];
-
-      try {
-        txs = [...array].toSorted(
-          $direction === 'desc'
-            ? sortDescending($column)
-            : sortAscending($column)
-        );
-      } catch {
-        // Fallback if toSorted fails - return empty array
-        txs = [];
-      }
-    }
-
-    return txs;
+  [filteredTxs, sortColumn, sortDirection, merchants, categories, tags],
+  ([$txs, $column, $direction, $merchants, $categories, $tags]) => {
+    const compare = comparator($column, $merchants, $categories, $tags);
+    const sign = $direction === 'desc' ? -1 : 1;
+    return $txs.toSorted((a, b) => sign * compare(a, b));
   }
 );
 
-// Sort ascending helper (used by derived store)
-function sortAscending(column) {
+// Ascending comparator for a column (used by derived store)
+function comparator(column, merchants, categories, tags) {
   switch (column) {
-    case 'date':
-      return (a, b) => new Date(a.date) - new Date(b.date);
-    case 'description':
+    case 'description': {
       return (a, b) => a.description.localeCompare(b.description);
-    case 'amount':
+    }
+    case 'amount': {
       return (a, b) => a.amount - b.amount;
-    case 'category':
-      return (a, b) => a.category.localeCompare(b.category);
-    case 'merchant':
-      return (a, b) => a.merchant.localeCompare(b.merchant);
-    case 'tags':
-      return (a, b) =>
-        (a.tags || []).join(',').localeCompare((b.tags || []).join(','));
-  }
-}
-
-// Sort descending helper (used by derived store)
-function sortDescending(column) {
-  switch (column) {
-    case 'date':
-      return (a, b) => new Date(b.date) - new Date(a.date);
-    case 'description':
-      return (a, b) => b.description.localeCompare(a.description);
-    case 'amount':
-      return (a, b) => b.amount - a.amount;
-    case 'category':
-      return (a, b) => b.category.localeCompare(a.category);
-    case 'merchant':
-      return (a, b) => b.merchant.localeCompare(a.merchant);
-    case 'tags':
-      return (a, b) =>
-        (b.tags || []).join(',').localeCompare((a.tags || []).join(','));
+    }
+    case 'merchant': {
+      const names = new Map(merchants.map((m) => [m.id, m.name]));
+      const nameOf = (tx) => names.get(tx.merchantId) ?? '';
+      return (a, b) => nameOf(a).localeCompare(nameOf(b));
+    }
+    case 'tags': {
+      const names = new Map(categories.map((c) => [c.id, c.name]));
+      const labelOf = (tx) =>
+        getTxTags(tx.id, tags)
+          .map((id) => names.get(id) ?? '')
+          .toSorted((x, y) => x.localeCompare(y))
+          .join(',');
+      return (a, b) => labelOf(a).localeCompare(labelOf(b));
+    }
+    default: {
+      return (a, b) => new Date(a.date) - new Date(b.date);
+    }
   }
 }
 
@@ -211,9 +178,10 @@ export async function importCSV(rows, fileName) {
   const existingMerchants = await getMerchants();
   const existingMap = new Map();
 
+  for (const m of existingMerchants) existingMap.set(m.name, m.id);
+  // Set second so an original name wins over another merchant's current name
   for (const m of existingMerchants) {
-    existingMap.set(m.original_name, m.id);
-    existingMap.set(m.name, m.id);
+    if (m.originalName) existingMap.set(m.originalName, m.id);
   }
 
   for (const name of merchantNames) {
