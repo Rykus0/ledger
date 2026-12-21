@@ -196,6 +196,29 @@ export async function updateMerchant(id, name, color) {
   await tx.done;
 }
 
+// One transaction, so a failed merge changes nothing
+export async function mergeMerchants(targetId, sourceIds, aliases) {
+  const database = await getDB();
+  const tx = database.transaction(['merchants', 'transactions'], 'readwrite');
+  const merchantStore = tx.objectStore('merchants');
+  const txStore = tx.objectStore('transactions');
+
+  const target = await merchantStore.get(targetId);
+  if (!target) {
+    throw new Error('The merchant to keep no longer exists.');
+  }
+  await merchantStore.put({ ...target, aliases });
+
+  const allTxs = await txStore.getAll();
+  for (const transaction of allTxs) {
+    if (sourceIds.includes(transaction.merchantId)) {
+      await txStore.put({ ...transaction, merchantId: targetId });
+    }
+  }
+  for (const id of sourceIds) await merchantStore.delete(id);
+  await tx.done;
+}
+
 export async function deleteMerchant(id) {
   const database = await getDB();
   const tx = database.transaction('transactions', 'readwrite');

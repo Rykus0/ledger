@@ -16,6 +16,7 @@ import {
   addMerchant as databaseAddMerchant,
   updateMerchant as databaseUpdateMerchant,
   deleteMerchant as databaseDeleteMerchant,
+  mergeMerchants as databaseMergeMerchants,
   updateTransactionMerchant,
   clearAll,
 } from '../lib/database.js';
@@ -175,14 +176,7 @@ export async function importCSV(rows, fileName) {
 
   // Create merchants in database and map name → id
   const merchantMap = new Map();
-  const existingMerchants = await getMerchants();
-  const existingMap = new Map();
-
-  for (const m of existingMerchants) existingMap.set(m.name, m.id);
-  // Set second so an original name wins over another merchant's current name
-  for (const m of existingMerchants) {
-    if (m.originalName) existingMap.set(m.originalName, m.id);
-  }
+  const existingMap = await knownMerchantNames();
 
   for (const name of merchantNames) {
     if (existingMap.has(name)) {
@@ -205,6 +199,47 @@ export async function importCSV(rows, fileName) {
   await insertTransactions(normalized);
   await loadAll();
   return normalized.length;
+}
+
+// Statement or current name → merchant id, used to match imports
+async function knownMerchantNames() {
+  const existingMerchants = await getMerchants();
+  const existingMap = new Map();
+
+  for (const m of existingMerchants) existingMap.set(m.name, m.id);
+  const history = await getTransactions();
+  for (const [name, id] of recoverNames(existingMerchants, history)) {
+    existingMap.set(name, id);
+  }
+  // Set last so a remembered name wins over another merchant's current name
+  for (const m of existingMerchants) {
+    for (const name of rememberedNames(m)) existingMap.set(name, m.id);
+  }
+
+  return existingMap;
+}
+
+// Statement names a merchant answers to, besides its current name
+function rememberedNames(merchant) {
+  return [merchant.originalName, ...(merchant.aliases ?? [])].filter(Boolean);
+}
+
+// Renaming used to erase originalName. For those merchants, recover the names
+// from their transactions, skipping any name split between merchants.
+function recoverNames(merchantList, txs) {
+  const damaged = new Set(
+    merchantList.filter((m) => !m.originalName && !m.aliases).map((m) => m.id)
+  );
+  const owners = new Map(); // extracted name → Set of merchant ids
+  for (const tx of txs) {
+    const name = extractMerchant(tx.description);
+    if (!name || !tx.merchantId) continue;
+    if (!owners.has(name)) owners.set(name, new Set());
+    owners.get(name).add(tx.merchantId);
+  }
+  return [...owners]
+    .map(([name, ids]) => [name, ids.size === 1 ? [...ids][0] : null])
+    .filter(([, id]) => damaged.has(id));
 }
 
 function normalizeRow(r, uploadId) {
@@ -316,6 +351,53 @@ export async function reassignMerchant(txId, merchantId) {
   await updateTransactionMerchant(txId, merchantId);
   const txs = await getTransactions();
   transactions.set(txs);
+}
+
+// Every name the selected merchants answer to → matching transaction count
+function countNames(targetId, selected, txs) {
+  const ids = new Set(selected.map((m) => m.id));
+  const counts = new Map();
+  for (const m of selected) {
+    const names = rememberedNames(m);
+    if (m.id !== targetId) names.push(m.name);
+    for (const name of names) counts.set(name, 0);
+  }
+  for (const tx of txs) {
+    if (!ids.has(tx.merchantId)) continue;
+    const name = extractMerchant(tx.description);
+    if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return counts;
+}
+
+// Names that a merge would newly route to the target, for review beforehand.
+// count is how many of the selected transactions carry that name.
+export function mergeNameCandidates(targetId, ids, merchantList, txs) {
+  const selected = merchantList.filter((m) => ids.includes(m.id));
+  const target = selected.find((m) => m.id === targetId);
+  if (!target) return [];
+
+  const counts = countNames(targetId, selected, txs);
+
+  // Drop names the target already has, or that belong to an unselected merchant
+  const taken = new Set([target.name, ...rememberedNames(target)]);
+  for (const m of merchantList) {
+    if (ids.includes(m.id)) continue;
+    for (const name of [m.name, ...rememberedNames(m)]) taken.add(name);
+  }
+  return [...counts]
+    .filter(([name]) => !taken.has(name))
+    .map(([name, count]) => ({ name, count }))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function mergeMerchants(targetId, sourceIds, names) {
+  const target = get(merchants).find((m) => m.id === targetId);
+  const sources = sourceIds.filter((id) => id !== targetId);
+  const aliases = [...new Set([...(target?.aliases ?? []), ...names])];
+  await databaseMergeMerchants(targetId, sources, aliases);
+  if (sources.includes(get(filterMerchant)?.id)) filterMerchant.set(null);
+  await loadAll();
 }
 
 // Helper to calculate spending for a merchant

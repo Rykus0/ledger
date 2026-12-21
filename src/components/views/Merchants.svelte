@@ -5,6 +5,8 @@
     updateMerchant,
     removeMerchant,
     spendForMerchant,
+    mergeNameCandidates,
+    mergeMerchants,
   } from '../../stores/data.js';
   import { usd, generateRandomColor } from '../../lib/format.js';
   import Button from '../ui/Button.svelte';
@@ -14,6 +16,53 @@
   let editingId = null;
   let editName = '';
   let editColor = '';
+
+  let checkedIds = [];
+  let chosenTargetId = null;
+  let excludedNames = [];
+  let mergeError = '';
+
+  $: selected = $merchants.filter((m) => checkedIds.includes(m.id));
+  $: selectedIds = selected.map((m) => m.id);
+  $: targetId = selectedIds.includes(chosenTargetId)
+    ? chosenTargetId
+    : selectedIds[0];
+  $: target = selected.find((m) => m.id === targetId);
+  $: candidates = mergeNameCandidates(
+    targetId,
+    selectedIds,
+    $merchants,
+    $transactions
+  );
+
+  function clearSelection() {
+    checkedIds = [];
+    chosenTargetId = null;
+    excludedNames = [];
+    mergeError = '';
+  }
+
+  function toggleName(name) {
+    excludedNames = excludedNames.includes(name)
+      ? excludedNames.filter((n) => n !== name)
+      : [...excludedNames, name];
+  }
+
+  async function handleMerge() {
+    const count = selected.length - 1;
+    const noun = count === 1 ? 'merchant' : 'merchants';
+    const message = `Merge ${count} ${noun} into "${target.name}"? This cannot be undone.`;
+    if (!confirm(message)) return;
+    const names = candidates
+      .map((c) => c.name)
+      .filter((name) => !excludedNames.includes(name));
+    try {
+      await mergeMerchants(targetId, selectedIds, names);
+      clearSelection();
+    } catch (error) {
+      mergeError = `Merge failed, nothing was changed. ${error.message}`;
+    }
+  }
 
   async function handleAdd() {
     if (!newName.trim()) return;
@@ -64,6 +113,65 @@
     <Button on:click={handleAdd} prominence="primary">Add Merchant</Button>
   </div>
 
+  <!-- Merge panel -->
+  {#if checkedIds.length > 0}
+    <section class="merge" aria-label="Merge merchants">
+      {#if selected.length < 2}
+        <p class="muted">Select at least one more merchant to merge.</p>
+      {:else}
+        <fieldset>
+          <legend>Keep this merchant</legend>
+          {#each selected as merchant (merchant.id)}
+            <label>
+              <input
+                type="radio"
+                name="target"
+                checked={merchant.id === targetId}
+                on:change={() => (chosenTargetId = merchant.id)}
+              />
+              {merchant.name}
+            </label>
+          {/each}
+        </fieldset>
+
+        {#if candidates.length > 0}
+          <fieldset>
+            <legend>Send these names to {target.name} on future imports</legend>
+            {#each candidates as candidate (candidate.name)}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!excludedNames.includes(candidate.name)}
+                  on:change={() => toggleName(candidate.name)}
+                />
+                {candidate.name}
+                <span class="muted">
+                  ({candidate.count}
+                  {candidate.count === 1 ? 'transaction' : 'transactions'})
+                </span>
+              </label>
+            {/each}
+          </fieldset>
+        {/if}
+      {/if}
+
+      {#if mergeError}
+        <p class="debit" role="alert">{mergeError}</p>
+      {/if}
+
+      <div class="actions">
+        {#if selected.length >= 2}
+          <Button prominence="primary" on:click={handleMerge}>
+            Merge into {target.name}
+          </Button>
+        {/if}
+        <Button prominence="secondary" on:click={clearSelection}>
+          Clear selection
+        </Button>
+      </div>
+    </section>
+  {/if}
+
   <!-- Merchants list -->
   {#if $merchants.length === 0}
     <p class="muted" style="text-align: center; padding: var(--s5)">
@@ -72,7 +180,7 @@
     </p>
   {:else}
     <div class="list">
-      {#each $merchants.toSorted((a, b) => a.name > b.name) as merchant (merchant.id)}
+      {#each $merchants.toSorted( (a, b) => a.name.localeCompare(b.name) ) as merchant (merchant.id)}
         <div class="item">
           {#if editingId === merchant.id}
             <!-- Edit mode -->
@@ -95,6 +203,12 @@
           {:else}
             <!-- Display mode -->
             <div class="display-row">
+              <input
+                type="checkbox"
+                aria-label="Select {merchant.name} for merging"
+                bind:group={checkedIds}
+                value={merchant.id}
+              />
               <div
                 class="color-badge"
                 style="background-color: {merchant.color}"
@@ -172,6 +286,40 @@
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     cursor: pointer;
+  }
+
+  .merge {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    max-height: 60vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    margin-bottom: var(--s5);
+    padding: var(--s4);
+    background: var(--paper);
+    border: 1px solid var(--accent-tag);
+    border-radius: var(--radius);
+  }
+
+  .merge fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .merge legend {
+    margin-bottom: var(--s2);
+    color: var(--ink-muted);
+  }
+
+  .merge p {
+    margin: 0;
   }
 
   .list {
