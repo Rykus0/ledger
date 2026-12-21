@@ -7,7 +7,7 @@
   const noBulkAction = -1;
   let currentBulkAction = noBulkAction;
 
-  let actionOptions = actions.map((action, index) => ({
+  $: actionOptions = $actions.map((action, index) => ({
     label: action.label,
     value: index,
   }));
@@ -23,7 +23,7 @@
 
   {#if currentBulkAction !== noBulkAction}
     <BulkActionForm
-      action={actions[currentBulkAction]}
+      action={$actions[currentBulkAction]}
       on:cancel={() => {
         console.log('hi');
         currentBulkAction = noBulkAction;
