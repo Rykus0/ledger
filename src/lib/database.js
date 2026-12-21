@@ -109,17 +109,28 @@ export async function addCategory(name, color = generateRandomColor()) {
   return database.add('categories', { name, color });
 }
 
+// One transaction, so no merchant is left pointing at a deleted category
 export async function deleteCategory(id) {
   const database = await getDB();
-  const t = database.transaction('tags', 'readwrite');
+  const t = database.transaction(
+    ['tags', 'categories', 'merchants'],
+    'readwrite'
+  );
   const index = t.objectStore('tags').index('by_category');
   let c = await index.openCursor(IDBKeyRange.only(id));
   while (c) {
     await c.delete();
     c = await c.continue();
   }
+
+  const merchantStore = t.objectStore('merchants');
+  for (const merchant of await merchantStore.getAll()) {
+    if (merchant.categoryId === id) {
+      await merchantStore.put({ ...merchant, categoryId: null });
+    }
+  }
+  await t.objectStore('categories').delete(id);
   await t.done;
-  await database.delete('categories', id);
 }
 
 export async function updateCategory(id, name, color) {
@@ -174,11 +185,15 @@ export async function getMerchants() {
   return database.getAll('merchants');
 }
 
-export async function addMerchant(name, color = generateRandomColor()) {
+export async function addMerchant(
+  name,
+  color = generateRandomColor(),
+  categoryId = null
+) {
   const database = await getDB();
   const tx = database.transaction('merchants', 'readwrite');
   const all = await tx.store.getAll();
-  const merchant = { name, color };
+  const merchant = { name, color, categoryId };
   // A renamed merchant may still own this as its original (unique) name
   if (!all.some((m) => m.originalName === name)) merchant.originalName = name;
   const id = await tx.store.add(merchant);
@@ -186,13 +201,13 @@ export async function addMerchant(name, color = generateRandomColor()) {
   return id;
 }
 
-export async function updateMerchant(id, name, color) {
+export async function updateMerchant(id, name, color, categoryId) {
   const database = await getDB();
   const tx = database.transaction(['merchants'], 'readwrite');
   const store = tx.objectStore('merchants');
   const existing = await store.get(id);
   // Keep originalName and any other stored fields; imports match on them
-  await store.put({ ...existing, id, name, color });
+  await store.put({ ...existing, id, name, color, categoryId });
   await tx.done;
 }
 

@@ -1,7 +1,7 @@
 <script>
   import {
     categories,
-    tags,
+    effectiveTags,
     filteredTxs,
     addCategory,
     removeCategory,
@@ -74,7 +74,7 @@
           <span class="swatch" style="background:{cat.color}"></span>
           <span class="cat-name">{cat.name}</span>
           <span class="cat-spend muted"
-            >{usd(spendForCategory(cat.id, $tags, $filteredTxs))} spent</span
+            >{usd(spendForCategory(cat.id, $effectiveTags, $filteredTxs))} spent</span
           >
           <button
             class="edit"

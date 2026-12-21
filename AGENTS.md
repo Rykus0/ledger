@@ -126,6 +126,13 @@ If a new CSV column needs to be added, update **only** `normalizeRow()` in
 `data.js`. Do not change the IDB schema unless absolutely necessary — a schema
 version bump requires a migration in `database.js`.
 
+### Merchant categories
+
+A merchant record may carry one `categoryId`. Its transactions inherit that
+category through the `effectiveTags` store in `data.js`; nothing is copied into
+the `tags` store. Display, filtering, sorting and totals must read
+`effectiveTags`. Only tag editing reads `tags` (direct tags).
+
 ### Reactivity contract
 
 ```
@@ -291,7 +298,8 @@ This project does **not** and **should not** include:
 - Budget planning / goal setting (not yet — raise it as a feature discussion)
 - Mobile layout optimization
 - Any form of authentication
-- Automated category rules / ML classification (out of scope for now)
+- Automated category rules / ML classification (out of scope for now; the
+  single manual category per merchant is the one exception)
 - Importing from formats other than Webster Bank CSV (raise first)
 
 If a task would require crossing one of these boundaries, stop and flag it

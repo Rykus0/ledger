@@ -28,6 +28,25 @@ export const merchants = writable([]);
 export const tags = writable([]); // [{ id, txId, categoryId }]
 export const uploads = writable([]);
 
+// Direct tags plus the category each transaction inherits from its merchant.
+// Computed, never stored, so it follows merchant edits, reassignments, imports
+// and merges. Read this for display and totals; `tags` holds direct tags only.
+export const effectiveTags = derived(
+  [tags, transactions, merchants],
+  ([$tags, $txs, $merchants]) => {
+    const categoryOf = new Map($merchants.map((m) => [m.id, m.categoryId]));
+    const direct = new Set($tags.map((t) => `${t.txId}:${t.categoryId}`));
+    const inherited = [];
+    for (const tx of $txs) {
+      const categoryId = categoryOf.get(tx.merchantId);
+      if (categoryId && !direct.has(`${tx.id}:${categoryId}`)) {
+        inherited.push({ txId: tx.id, categoryId });
+      }
+    }
+    return [...$tags, ...inherited];
+  }
+);
+
 // Filter selection - now arrays for multi-select (empty array means "All")
 export const filterYear = writable([]); // [2025] or [] for All
 export const filterMonth = writable([]); // [1] or [] for All
@@ -51,7 +70,7 @@ export const filteredTxs = derived(
     filterMonth,
     filterCategory,
     filterMerchant,
-    tags,
+    effectiveTags,
     searchQuery,
   ],
   ([$txs, $year, $month, $category, $merchant, $tags, $q]) => {
@@ -93,7 +112,14 @@ export const totalMonths = derived([filteredTxs], ([$txs]) => {
 
 // Derived: transactions after filters AND sorting
 export const sortedTxs = derived(
-  [filteredTxs, sortColumn, sortDirection, merchants, categories, tags],
+  [
+    filteredTxs,
+    sortColumn,
+    sortDirection,
+    merchants,
+    categories,
+    effectiveTags,
+  ],
   ([$txs, $column, $direction, $merchants, $categories, $tags]) => {
     const compare = comparator($column, $merchants, $categories, $tags);
     const sign = $direction === 'desc' ? -1 : 1;
@@ -332,8 +358,8 @@ export function getOriginalMerchantName(txId) {
 }
 
 // ── Merchants ────────────────────────────────────────────────────────
-export async function addMerchant(name, color) {
-  await databaseAddMerchant(name, color);
+export async function addMerchant(name, color, categoryId) {
+  await databaseAddMerchant(name, color, categoryId);
   await loadAll();
 }
 
@@ -342,8 +368,8 @@ export async function removeMerchant(id) {
   await loadAll();
 }
 
-export async function updateMerchant(id, name, color) {
-  await databaseUpdateMerchant(id, name, color);
+export async function updateMerchant(id, name, color, categoryId) {
+  await databaseUpdateMerchant(id, name, color, categoryId);
   await loadAll();
 }
 

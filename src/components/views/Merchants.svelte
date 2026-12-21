@@ -1,5 +1,5 @@
 <script>
-  import { merchants, transactions } from '../../stores/data.js';
+  import { merchants, transactions, categories } from '../../stores/data.js';
   import {
     addMerchant,
     updateMerchant,
@@ -16,6 +16,13 @@
   let editingId = null;
   let editName = '';
   let editColor = '';
+  let newCategoryId = null;
+  let editCategoryId = null;
+
+  $: sortedCategories = $categories.toSorted((a, b) =>
+    a.name.localeCompare(b.name)
+  );
+  $: categoryNames = new Map($categories.map((c) => [c.id, c.name]));
 
   let checkedIds = [];
   let chosenTargetId = null;
@@ -66,8 +73,9 @@
 
   async function handleAdd() {
     if (!newName.trim()) return;
-    await addMerchant(newName.trim(), newColor);
+    await addMerchant(newName.trim(), newColor, newCategoryId);
     newName = '';
+    newCategoryId = null;
     newColor = generateRandomColor();
   }
 
@@ -79,11 +87,12 @@
     editingId = merchant.id;
     editName = merchant.name;
     editColor = merchant.color;
+    editCategoryId = merchant.categoryId ?? null;
   }
 
   async function handleSave() {
     if (!editName.trim()) return;
-    await updateMerchant(editingId, editName.trim(), editColor);
+    await updateMerchant(editingId, editName.trim(), editColor, editCategoryId);
     editingId = null;
   }
 
@@ -109,6 +118,12 @@
       bind:value={newName}
       on:keydown={handleKeyDown}
     />
+    <select bind:value={newCategoryId} aria-label="Merchant category">
+      <option value={null}>No category</option>
+      {#each sortedCategories as category (category.id)}
+        <option value={category.id}>{category.name}</option>
+      {/each}
+    </select>
     <input type="color" bind:value={newColor} />
     <Button on:click={handleAdd} prominence="primary">Add Merchant</Button>
   </div>
@@ -130,6 +145,9 @@
                 on:change={() => (chosenTargetId = merchant.id)}
               />
               {merchant.name}
+              <span class="muted">
+                ({categoryNames.get(merchant.categoryId) ?? 'no category'})
+              </span>
             </label>
           {/each}
         </fieldset>
@@ -194,6 +212,15 @@
                   if (event.key === 'Escape') cancelEdit();
                 }}
               />
+              <select
+                bind:value={editCategoryId}
+                aria-label="Merchant category"
+              >
+                <option value={null}>No category</option>
+                {#each sortedCategories as category (category.id)}
+                  <option value={category.id}>{category.name}</option>
+                {/each}
+              </select>
               <input type="color" bind:value={editColor} />
               <Button prominence="primary" on:click={handleSave}>Save</Button>
               <Button prominence="secondary" on:click={cancelEdit}
@@ -215,6 +242,11 @@
               />
               <div class="info">
                 <div class="name">{merchant.name}</div>
+                {#if categoryNames.has(merchant.categoryId)}
+                  <div class="category">
+                    {categoryNames.get(merchant.categoryId)}
+                  </div>
+                {/if}
                 <div class="spend">
                   {usd(spendForMerchant(merchant.id, $transactions))}
                 </div>
@@ -358,6 +390,22 @@
     font-family: var(--font-mono);
     color: var(--ink);
     font-weight: 500;
+    margin-bottom: var(--s1);
+  }
+
+  select {
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .category {
+    color: var(--accent-tag);
+    font-size: 0.875rem;
     margin-bottom: var(--s1);
   }
 

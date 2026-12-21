@@ -3,7 +3,7 @@
     filteredTxs,
     categories,
     merchants,
-    tags,
+    effectiveTags,
     summary,
   } from '../../stores/data.js';
   import { spendForMerchant } from '../../stores/data.js';
@@ -59,7 +59,11 @@
     </div>
     <div class="chart-box">
       <h3>By Category</h3>
-      <SpendingByCategory txs={$filteredTxs} cats={$categories} tags={$tags} />
+      <SpendingByCategory
+        txs={$filteredTxs}
+        cats={$categories}
+        tags={$effectiveTags}
+      />
     </div>
   </div>
 

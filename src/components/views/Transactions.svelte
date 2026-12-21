@@ -6,6 +6,7 @@
     categories,
     merchants,
     tags,
+    effectiveTags,
     searchQuery,
     tagTx,
     untagTx,
@@ -97,7 +98,7 @@
       </thead>
       <tbody>
         {#each $sortedTxs as tx (tx.id)}
-          {@const txCats = getCatsForTx(tx.id, $tags, $categories)}
+          {@const txCats = getCatsForTx(tx.id, $effectiveTags, $categories)}
           {@const txMerchant = $merchants.find((m) => m.id === tx.merchantId)}
           <tr
             class:selected={selectedTx === tx.id}
@@ -170,14 +171,19 @@
                   </p>
                   <div class="cat-toggles">
                     {#each $categories as cat (cat.id)}
+                      {@const inherited = txMerchant?.categoryId === cat.id}
                       <button
                         class="cat-btn"
-                        class:on={isTagged(tx.id, cat.id, $tags)}
+                        class:on={inherited || isTagged(tx.id, cat.id, $tags)}
+                        disabled={inherited}
+                        title={inherited
+                          ? `Set by merchant ${txMerchant.name}`
+                          : undefined}
                         style="--c:{cat.color}"
                         on:click|stopPropagation={() =>
                           toggleTag(tx.id, cat.id, $tags)}
                       >
-                        {cat.name}
+                        {cat.name}{inherited ? ' (from merchant)' : ''}
                       </button>
                     {/each}
                     {#if $categories.length === 0}
@@ -350,6 +356,9 @@
     transition:
       background 0.15s,
       color 0.15s;
+  }
+  .cat-btn:disabled {
+    cursor: default;
   }
   .cat-btn.on {
     background: var(--c);
