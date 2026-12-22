@@ -9,34 +9,62 @@
   } from '../../stores/data.js';
   import { parseCSVFile } from '../../lib/csv.js';
   import { parseBackup } from '../../lib/backup.js';
+  import ColumnMapping from '../ui/ColumnMapping.svelte';
   import { getUploadDateRange } from '../../lib/format.js';
 
   let dragging = false;
   let status = '';
   let loading = false;
+  let results = [];
+  let queue = []; // parsed files waiting for their columns to be mapped
+  let nextId = 0;
+
+  function report(message) {
+    results = [...results, message];
+    status = results.join(' ');
+  }
 
   async function handleFiles(files) {
-    const results = [];
+    if (queue.length === 0) results = [];
+    status = results.join(' ');
     for (const file of files) {
-      if (!file.name.endsWith('.csv')) {
-        results.push(`${file.name}: only CSV files are supported.`);
-        status = results.join(' ');
+      if (!file.name.toLowerCase().endsWith('.csv')) {
+        report(`${file.name}: only CSV files are supported.`);
         continue;
       }
-      loading = true;
-      status = `Parsing ${file.name}…`;
       try {
         const rows = await parseCSVFile(file);
-        const { added, skipped } = await importCSV(rows, file.name);
-        const note = skipped ? ` Skipped ${skipped} already imported.` : '';
-        results.push(`${file.name}: imported ${added} transactions.${note}`);
+        if (rows.length === 0) {
+          report(`${file.name}: no rows found.`);
+          continue;
+        }
+        const headers = Object.keys(rows[0]).filter(
+          (header) => header !== '__parsed_extra'
+        );
+        queue = [...queue, { id: nextId++, name: file.name, headers, rows }];
       } catch (error) {
-        results.push(`${file.name}: error: ${error.message}`);
-      } finally {
-        loading = false;
-        status = results.join(' ');
+        report(`${file.name}: error: ${error.message}`);
       }
     }
+  }
+
+  async function importFile(file, rows) {
+    loading = true;
+    try {
+      const { added, skipped } = await importCSV(rows, file.name);
+      const note = skipped ? ` Skipped ${skipped} already imported.` : '';
+      report(`${file.name}: imported ${added} transactions.${note}`);
+    } catch (error) {
+      report(`${file.name}: error: ${error.message}`);
+    } finally {
+      queue = queue.filter((waiting) => waiting.id !== file.id);
+      loading = false;
+    }
+  }
+
+  function cancelFile(file) {
+    queue = queue.filter((waiting) => waiting.id !== file.id);
+    report(`${file.name}: not imported.`);
   }
 
   async function confirmRemove(upload) {
@@ -127,6 +155,21 @@
 
   {#if status}
     <p class="status" class:loading>{status}</p>
+  {/if}
+
+  <!-- Column mapping, one file at a time -->
+  {#if queue.length > 0}
+    {#key queue[0].id}
+      <fieldset disabled={loading}>
+        <ColumnMapping
+          fileName={queue[0].name}
+          headers={queue[0].headers}
+          rows={queue[0].rows}
+          on:import={(event) => importFile(queue[0], event.detail)}
+          on:cancel={() => cancelFile(queue[0])}
+        />
+      </fieldset>
+    {/key}
   {/if}
 
   <section class="backup">
@@ -254,6 +297,11 @@
     display: flex;
     gap: var(--s3);
     margin-bottom: var(--s3);
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
   }
   .upload-list {
     display: flex;

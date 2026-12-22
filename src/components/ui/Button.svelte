@@ -1,6 +1,7 @@
 <script>
   export let prominence;
   export let type = 'button';
+  export let disabled = false;
 
   const prominenceValues = new Set(['primary', 'secondary', 'urgent']);
 
@@ -11,7 +12,9 @@
   }
 </script>
 
-<button {type} class="button button--{prominence}" on:click><slot /></button>
+<button {type} {disabled} class="button button--{prominence}" on:click
+  ><slot /></button
+>
 
 <style>
   .button {
@@ -26,7 +29,9 @@
     color: var(--ink);
   }
 
-  .button:hover {
+  .button:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 
   .button--primary {

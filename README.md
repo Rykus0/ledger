@@ -22,7 +22,9 @@ pnpm dev          # opens http://localhost:5173
 
 ## CSV format
 
-The app expects Webster Bank CSV exports with these columns:
+Any CSV with a header row works. After choosing a file, map each column to a
+Ledger column or skip it. Date, Description and either Debit, Credit or a signed
+Amount are required. Webster Bank columns are preselected:
 
 ```
 Date, ReferenceNo., Type, Description, Debit, Credit, CheckNumber, Balance

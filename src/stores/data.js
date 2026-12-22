@@ -301,7 +301,6 @@ export async function importCSV(rows, fileName) {
 function duplicateKey(tx) {
   return JSON.stringify([
     new Date(tx.date).toDateString(),
-    tx.type,
     tx.debit,
     tx.credit,
     tx.description.replaceAll(/\s+/g, ' '),
@@ -372,11 +371,16 @@ function normalizeRow(r) {
   const rawDate = r['Date'] || '';
   const d = new Date(rawDate);
   const amount = Number.parseFloat(r['Debit'] || r['Credit'] || 0);
+  // Other banks may omit the type or use their own words for it
+  let type = (r['Type'] || '').toUpperCase();
+  if (type !== 'DEBIT' && type !== 'CREDIT') {
+    type = Number.parseFloat(r['Debit']) ? 'DEBIT' : 'CREDIT';
+  }
   return {
     date: rawDate,
     year: Number.isNaN(d) ? null : d.getFullYear(),
     month: Number.isNaN(d) ? null : d.getMonth() + 1, // 1-indexed
-    type: (r['Type'] || '').toUpperCase(),
+    type,
     description: (r['Description'] || '').trim(),
     amount: Math.abs(amount),
     debit: Number.parseFloat(r['Debit'] || 0) || 0,
