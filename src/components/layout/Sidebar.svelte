@@ -2,15 +2,16 @@
   import { view, navigate } from '../../stores/nav.js';
   import {
     categories,
-    merchants,
     availableYears,
     filterYear,
     includeTransfers,
     filterMonth,
     filterCategory,
-    filterMerchant,
+    hasActiveFilters,
+    clearFilters,
   } from '../../stores/data.js';
   import { MONTHS } from '../../lib/format.js';
+  import MerchantPicker from '../ui/MerchantPicker.svelte';
 
   const navItems = [
     { id: 'dashboard', label: 'Overview' },
@@ -41,6 +42,10 @@
   </nav>
 
   <div class="filters">
+    <button class="clear" disabled={!$hasActiveFilters} on:click={clearFilters}>
+      Clear all filters
+    </button>
+
     <label class="toggle">
       <input type="checkbox" bind:checked={$includeTransfers} />
       Include transfers in totals
@@ -114,18 +119,7 @@
     {/each}
 
     <p class="filter-label" style="margin-top: var(--s4)">Merchant</p>
-    <button
-      class="chip"
-      class:active={$filterMerchant === null}
-      on:click={() => filterMerchant.set(null)}>All</button
-    >
-    {#each $merchants.toSorted((a, b) => a.name > b.name) as m (m.id)}
-      <button
-        class="chip"
-        class:active={$filterMerchant === m}
-        on:click={() => filterMerchant.set(m)}>{m.name}</button
-      >
-    {/each}
+    <MerchantPicker />
   </div>
 </aside>
 
@@ -203,6 +197,22 @@
     font-size: 11px;
     color: var(--ink-muted);
     cursor: pointer;
+  }
+  .clear {
+    width: 100%;
+    margin-bottom: var(--s3);
+    padding: var(--s1) var(--s2);
+    border: 1px solid var(--ink-muted);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+    border-radius: var(--radius);
+  }
+  .clear:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
   .filter-label {
     width: 100%;

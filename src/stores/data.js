@@ -115,6 +115,24 @@ export const filteredTxs = derived(
   }
 );
 
+export const hasActiveFilters = derived(
+  [filterYear, filterMonth, filterCategory, filterMerchant, searchQuery],
+  ([$year, $month, $category, $merchant, $query]) =>
+    $year.length > 0 ||
+    $month.length > 0 ||
+    $category !== null ||
+    $merchant !== null ||
+    $query !== ''
+);
+
+export function clearFilters() {
+  filterYear.set([]);
+  filterMonth.set([]);
+  filterCategory.set(null);
+  filterMerchant.set(null);
+  searchQuery.set('');
+}
+
 // Charts and summaries read this; the transaction list reads filteredTxs
 export const includeTransfers = writable(false);
 export const reportTxs = derived(
@@ -190,6 +208,9 @@ export const summary = derived(reportTxs, ($txs) => {
   return { debits, credits, net: credits - debits, count: $txs.length };
 });
 
+const reselect = (records) => (selected) =>
+  records.find((r) => r.id === selected?.id) ?? null;
+
 // ── Load everything from IndexedDB ──────────────────────────────────
 export async function loadAll() {
   const [txs, cats, tgs, ups, mercs] = await Promise.all([
@@ -208,6 +229,12 @@ export async function loadAll() {
   // A selected year with no data left would hide everything with no chip to clear it
   const years = new Set(txs.map((tx) => tx.year));
   filterYear.update((selected) => selected.filter((y) => years.has(y)));
+
+  // Records are new objects after a reload; drop selections that were removed
+  filterMerchant.update(reselect(mercs));
+  filterCategory.update((selected) =>
+    selected === 'uncategorized' ? selected : reselect(cats)(selected)
+  );
 }
 
 // ── CSV Import ───────────────────────────────────────────────────────
