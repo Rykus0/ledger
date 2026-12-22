@@ -49,6 +49,13 @@ export const effectiveTags = derived(
 
 // Filter selection - now arrays for multi-select (empty array means "All")
 export const filterYear = writable([]); // [2025] or [] for All
+
+// Years present in the data, newest first
+export const availableYears = derived(transactions, ($txs) =>
+  [...new Set($txs.map((tx) => tx.year).filter(Boolean))].toSorted(
+    (a, b) => b - a
+  )
+);
 export const filterMonth = writable([]); // [1] or [] for All
 export const searchQuery = writable('');
 
@@ -186,6 +193,10 @@ export async function loadAll() {
   tags.set(tgs);
   uploads.set(ups);
   merchants.set(mercs);
+
+  // A selected year with no data left would hide everything with no chip to clear it
+  const years = new Set(txs.map((tx) => tx.year));
+  filterYear.update((selected) => selected.filter((y) => years.has(y)));
 }
 
 // ── CSV Import ───────────────────────────────────────────────────────

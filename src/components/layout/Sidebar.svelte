@@ -3,6 +3,7 @@
   import {
     categories,
     merchants,
+    availableYears,
     filterYear,
     filterMonth,
     filterCategory,
@@ -19,7 +20,6 @@
     { id: 'recurring', label: 'Recurring' },
   ];
 
-  const years = [2025, 2024, 2023];
   const months = MONTHS.slice(1).map((name, index) => ({
     num: index + 1,
     name,
@@ -46,7 +46,7 @@
       class:active={$filterYear.length === 0}
       on:click={() => filterYear.set([])}>All</button
     >
-    {#each years as y (y)}
+    {#each $availableYears as y (y)}
       <button
         class="chip"
         class:active={$filterYear.includes(y)}
