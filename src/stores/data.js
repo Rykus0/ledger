@@ -19,8 +19,11 @@ import {
   mergeMerchants as databaseMergeMerchants,
   updateTransactionMerchant,
   clearAll,
+  readAll,
+  replaceAll,
 } from '../lib/database.js';
 import { classify, countable } from '../lib/transfers.js';
+import { serializeBackup } from '../lib/backup.js';
 import { extractMerchant } from '../lib/parse.js';
 
 export const transactions = writable([]); // Initialize with empty array to ensure iterability
@@ -235,6 +238,17 @@ export async function loadAll() {
   filterCategory.update((selected) =>
     selected === 'uncategorized' ? selected : reselect(cats)(selected)
   );
+}
+
+// ── Backup ───────────────────────────────────────────────────────────
+export async function createBackup() {
+  return serializeBackup(await readAll());
+}
+
+export async function restoreBackup(backup) {
+  await replaceAll(backup.data);
+  clearFilters();
+  await loadAll();
 }
 
 // ── CSV Import ───────────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 import { openDB } from 'idb';
 import { generateRandomColor } from './format.js';
+import { STORES } from './backup.js';
 
 const DB_NAME = 'ledger';
 const DB_VERSION = 5;
@@ -266,4 +267,36 @@ export async function clearAll() {
   const t = database.transaction(stores, 'readwrite');
   await Promise.all(stores.map((s) => t.objectStore(s).clear()));
   await t.done;
+}
+
+// One transaction, so the snapshot is consistent across stores
+export async function readAll() {
+  const database = await getDB();
+  const t = database.transaction(STORES);
+  const records = await Promise.all(
+    STORES.map((s) => t.objectStore(s).getAll())
+  );
+  return Object.fromEntries(STORES.map((s, index) => [s, records[index]]));
+}
+
+// Replaces everything. Any failure aborts, leaving the existing data untouched.
+export async function replaceAll(data) {
+  const database = await getDB();
+  const t = database.transaction(STORES, 'readwrite');
+  try {
+    for (const name of STORES) {
+      const store = t.objectStore(name);
+      await store.clear();
+      for (const record of data[name]) await store.add(record);
+    }
+    await t.done;
+  } catch (error) {
+    t.done.catch(() => {});
+    try {
+      t.abort();
+    } catch {
+      // Already aborted by the failed request
+    }
+    throw error;
+  }
 }

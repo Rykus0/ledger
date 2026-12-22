@@ -4,8 +4,11 @@
     importCSV,
     removeUpload,
     getTransactionsForUpload,
+    createBackup,
+    restoreBackup,
   } from '../../stores/data.js';
   import { parseCSVFile } from '../../lib/csv.js';
+  import { parseBackup } from '../../lib/backup.js';
   import { getUploadDateRange } from '../../lib/format.js';
 
   let dragging = false;
@@ -39,6 +42,50 @@
   async function confirmRemove(upload) {
     const message = `Remove "${upload.fileName}" and its ${upload.rowCount} transactions? This can't be undone. Rows skipped as duplicates in later files will be removed too.`;
     if (confirm(message)) await removeUpload(upload.id);
+  }
+
+  let backupStatus = '';
+  let busy = false;
+
+  async function downloadBackup() {
+    busy = true;
+    try {
+      const blob = new Blob([await createBackup()], {
+        type: 'application/json',
+      });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      const now = new Date();
+      link.download = `ledger-backup-${now.toLocaleDateString('en-CA')}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      backupStatus = `Saved ${link.download} to your downloads.`;
+    } catch (error) {
+      backupStatus = `Backup failed: ${error.message}`;
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function restore(event) {
+    const [file] = event.target.files;
+    event.target.value = '';
+    if (!file) return;
+    busy = true;
+    try {
+      const backup = parseBackup(await file.text());
+      const { transactions, merchants, categories } = backup.data;
+      const made = new Date(backup.createdAt).toLocaleString();
+      const message = `Replace ALL current data with the backup from ${made}? It holds ${transactions.length} transactions, ${merchants.length} merchants and ${categories.length} categories. This can't be undone.`;
+      if (!confirm(message)) return;
+      await restoreBackup(backup);
+      backupStatus = `Restored ${transactions.length} transactions from ${file.name}.`;
+      status = '';
+    } catch (error) {
+      backupStatus = `Restore failed, nothing was changed. ${error.message}`;
+    } finally {
+      busy = false;
+    }
   }
 
   function onDrop(event) {
@@ -81,6 +128,32 @@
   {#if status}
     <p class="status" class:loading>{status}</p>
   {/if}
+
+  <section class="backup">
+    <h3>Backup &amp; Restore</h3>
+    <p class="muted hint">
+      Clearing browser data deletes everything in Ledger. Save a backup file
+      regularly and keep it somewhere private: it is not encrypted.
+    </p>
+    <div class="backup-actions">
+      <button class="file-btn" disabled={busy} on:click={downloadBackup}>
+        Download backup
+      </button>
+      <label class="file-btn">
+        Restore from file…
+        <input
+          type="file"
+          accept=".json"
+          disabled={busy}
+          on:change={restore}
+          class="sr-only"
+        />
+      </label>
+    </div>
+    {#if backupStatus}
+      <p class="status" role="status">{backupStatus}</p>
+    {/if}
+  </section>
 
   <!-- Upload history -->
   <div class="upload-list">
@@ -173,6 +246,15 @@
     color: var(--ink-muted);
   }
 
+  .hint {
+    font-size: 12px;
+    margin-bottom: var(--s3);
+  }
+  .backup-actions {
+    display: flex;
+    gap: var(--s3);
+    margin-bottom: var(--s3);
+  }
   .upload-list {
     display: flex;
     flex-direction: column;
