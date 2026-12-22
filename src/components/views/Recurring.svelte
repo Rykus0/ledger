@@ -7,9 +7,13 @@
     filterYear,
     filterMonth,
     drillDown,
+    recurring as savedItems,
+    saveRecurringItem,
+    removeRecurringItem,
   } from '../../stores/data.js';
   import { usd, monthName } from '../../lib/format.js';
-  import { monthlyCost } from '../../lib/recurring.js';
+  import { monthlyCost, guessFrequency } from '../../lib/recurring.js';
+  import ConfirmedRecurring from '../ui/ConfirmedRecurring.svelte';
 
   let tolerance = 10; // percentage
 
@@ -82,6 +86,7 @@
         max: maxAmount,
         count: withinTolerance.length,
         lastDate: lastTx.date,
+        lastAmount: lastTx.amount,
         lastYear: lastTx.year,
         lastMonth: lastTx.month,
       });
@@ -91,8 +96,26 @@
     return recurring.toSorted((a, b) => b.total - a.total);
   })();
 
-  $: recurringTotalMonthly = (() =>
-    recurringList.reduce((sum, item) => sum + item.monthly, 0))();
+  // Detected merchants the user hasn't yet confirmed or dismissed
+  $: decided = new Set($savedItems.map((item) => item.merchantId));
+  $: suggestions = recurringList.filter(
+    (item) => !decided.has(Number(item.merchantId))
+  );
+  $: dismissed = $savedItems.filter((item) => item.status === 'dismissed');
+  $: names = new Map($merchants.map((m) => [m.id, m.name]));
+  $: recurringTotalMonthly = suggestions.reduce(
+    (sum, item) => sum + item.monthly,
+    0
+  );
+
+  function decide(item, status) {
+    saveRecurringItem({
+      merchantId: Number(item.merchantId),
+      status,
+      amount: item.lastAmount,
+      frequency: guessFrequency(item.monthly / item.average),
+    });
+  }
 
   // Total monthly income from filtered transactions (excluding transfers)
   $: totalIncomeMonthly = (() =>
@@ -153,7 +176,7 @@
     </div>
 
     <div class="card">
-      <h3>Total monthly spending</h3>
+      <h3>Unconfirmed suggestions, per month</h3>
 
       <p>{usd(recurringTotalMonthly)}</p>
     </div>
@@ -167,9 +190,12 @@
     </div>
   </header>
 
-  {#if recurringList.length === 0}
+  <ConfirmedRecurring />
+
+  <h3>Suggestions</h3>
+  {#if suggestions.length === 0}
     <div class="empty">
-      <p>No recurring transactions found.</p>
+      <p>No new recurring transactions to review.</p>
       <p class="hint">
         Recurring transactions must appear in at least 2 different months with
         similar amounts.
@@ -186,6 +212,7 @@
           <th class="amount">Total</th>
           <th class="count">Count</th>
           <th>Last Occurrence</th>
+          <th>Review</th>
         </tr>
         <tr>
           <td></td>
@@ -197,10 +224,11 @@
           <td></td>
           <td></td>
           <td></td>
+          <td></td>
         </tr>
       </thead>
       <tbody>
-        {#each recurringList as item (item.merchantId)}
+        {#each suggestions as item (item.merchantId)}
           <tr id={item.merchantId}>
             <td class="merchant">
               <button
@@ -225,10 +253,32 @@
                 item.lastMonth
               )}</td
             >
+            <td class="review">
+              <button on:click={() => decide(item, 'confirmed')}>Confirm</button
+              >
+              <button on:click={() => decide(item, 'dismissed')}>Dismiss</button
+              >
+            </td>
           </tr>
         {/each}
       </tbody>
     </table>
+  {/if}
+
+  {#if dismissed.length > 0}
+    <details>
+      <summary>Dismissed ({dismissed.length})</summary>
+      <ul>
+        {#each dismissed as item (item.id)}
+          <li class="review">
+            {names.get(item.merchantId)}
+            <button on:click={() => removeRecurringItem(item.id)}>
+              Restore
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </details>
   {/if}
 </div>
 
@@ -250,6 +300,16 @@
   }
   .link:hover {
     text-decoration: underline;
+  }
+  .review {
+    white-space: nowrap;
+  }
+  .review button {
+    font-family: var(--font-mono);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: transparent;
+    cursor: pointer;
   }
   h2 {
     color: var(--ink);

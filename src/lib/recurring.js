@@ -32,3 +32,23 @@ export function monthlyCost(txs, years = [], months = []) {
   const total = txs.reduce((sum, tx) => sum + tx.amount, 0);
   return (total * DAYS_PER_MONTH) / Math.max(period, DAYS_PER_MONTH);
 }
+
+export const FREQUENCIES = [
+  { key: 'weekly', label: 'Weekly', perMonth: 52 / 12 },
+  { key: 'biweekly', label: 'Every 2 weeks', perMonth: 26 / 12 },
+  { key: 'monthly', label: 'Monthly', perMonth: 1 },
+  { key: 'bimonthly', label: 'Every 2 months', perMonth: 1 / 2 },
+  { key: 'quarterly', label: 'Quarterly', perMonth: 1 / 3 },
+  { key: 'semiannual', label: 'Every 6 months', perMonth: 1 / 6 },
+  { key: 'yearly', label: 'Yearly', perMonth: 1 / 12 },
+];
+
+/** The listed frequency closest to an observed number of charges per month. */
+export function guessFrequency(perMonth) {
+  const distance = (f) => Math.abs(Math.log(f.perMonth / perMonth));
+  return FREQUENCIES.toSorted((a, b) => distance(a) - distance(b))[0].key;
+}
+
+export function monthlyAmount({ amount, frequency }) {
+  return amount * FREQUENCIES.find((f) => f.key === frequency).perMonth;
+}

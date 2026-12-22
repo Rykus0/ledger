@@ -3,7 +3,7 @@ import { generateRandomColor } from './format.js';
 import { STORES } from './backup.js';
 
 const DB_NAME = 'ledger';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 let _database = null;
 
 export async function getDB() {
@@ -56,6 +56,14 @@ export async function getDB() {
       }
 
       // ── v3 → v4: No change ───────────────
+
+      // ── v6: Recurring items the user has confirmed or dismissed ──────
+      if (oldVersion < 6) {
+        database.createObjectStore('recurring', {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+      }
     },
   });
   return _database;
@@ -216,7 +224,10 @@ export async function updateMerchant(id, name, color, categoryId) {
 // One transaction, so a failed merge changes nothing
 export async function mergeMerchants(targetId, sourceIds, aliases) {
   const database = await getDB();
-  const tx = database.transaction(['merchants', 'transactions'], 'readwrite');
+  const tx = database.transaction(
+    ['merchants', 'transactions', 'recurring'],
+    'readwrite'
+  );
   const merchantStore = tx.objectStore('merchants');
   const txStore = tx.objectStore('transactions');
 
@@ -233,6 +244,18 @@ export async function mergeMerchants(targetId, sourceIds, aliases) {
     }
   }
   for (const id of sourceIds) await merchantStore.delete(id);
+
+  // The merged merchant keeps one saved recurring item, preferring a confirmed one
+  const recurringStore = tx.objectStore('recurring');
+  const all = await recurringStore.getAll();
+  const own = all.find((r) => r.merchantId === targetId);
+  const theirs = all.filter((r) => sourceIds.includes(r.merchantId));
+  const confirmed = [own, ...theirs].find((r) => r?.status === 'confirmed');
+  const kept = confirmed ?? own;
+  for (const record of [own, ...theirs]) {
+    if (record && record !== kept) await recurringStore.delete(record.id);
+  }
+  if (kept) await recurringStore.put({ ...kept, merchantId: targetId });
   await tx.done;
 }
 
@@ -248,6 +271,11 @@ export async function deleteMerchant(id) {
   }
   await tx.done;
   await database.delete('merchants', id);
+  for (const record of await database.getAll('recurring')) {
+    if (record.merchantId === id) {
+      await database.delete('recurring', record.id);
+    }
+  }
 }
 
 export async function updateTransactionMerchant(txId, merchantId) {
@@ -263,9 +291,8 @@ export async function updateTransactionMerchant(txId, merchantId) {
 
 export async function clearAll() {
   const database = await getDB();
-  const stores = ['transactions', 'categories', 'tags', 'uploads', 'merchants'];
-  const t = database.transaction(stores, 'readwrite');
-  await Promise.all(stores.map((s) => t.objectStore(s).clear()));
+  const t = database.transaction(STORES, 'readwrite');
+  await Promise.all(STORES.map((s) => t.objectStore(s).clear()));
   await t.done;
 }
 
@@ -299,4 +326,19 @@ export async function replaceAll(data) {
     }
     throw error;
   }
+}
+
+export async function getRecurring() {
+  const database = await getDB();
+  return database.getAll('recurring');
+}
+
+export async function saveRecurring(record) {
+  const database = await getDB();
+  await database.put('recurring', record);
+}
+
+export async function deleteRecurring(id) {
+  const database = await getDB();
+  await database.delete('recurring', id);
 }

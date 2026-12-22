@@ -141,6 +141,12 @@ type `DEBIT`, `CREDIT` or `TRANSFER`; IndexedDB keeps the bank's original type.
 Charts and summaries read `reportTxs`, which leaves transfers out unless the
 user includes them. The transaction list reads `filteredTxs`.
 
+### Recurring items
+
+The `recurring` store (schema v6) holds what the user confirmed or dismissed:
+`{ id, merchantId, status, amount, frequency }`, one per merchant. Merging or
+deleting merchants must keep it consistent. Detection results are not stored.
+
 ### Reactivity contract
 
 ```

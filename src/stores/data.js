@@ -20,6 +20,9 @@ import {
   updateTransactionMerchant,
   clearAll,
   readAll,
+  getRecurring,
+  saveRecurring,
+  deleteRecurring,
   replaceAll,
 } from '../lib/database.js';
 import { classify, countable } from '../lib/transfers.js';
@@ -30,6 +33,7 @@ import { extractMerchant } from '../lib/parse.js';
 export const transactions = writable([]); // Initialize with empty array to ensure iterability
 export const categories = writable([]);
 export const merchants = writable([]);
+export const recurring = writable([]);
 export const tags = writable([]); // [{ id, txId, categoryId }]
 export const uploads = writable([]);
 
@@ -240,6 +244,7 @@ export async function loadAll() {
   tags.set(tgs);
   uploads.set(ups);
   merchants.set(mercs);
+  recurring.set(await getRecurring());
 
   // A selected year with no data left would hide everything with no chip to clear it
   const years = new Set(txs.map((tx) => tx.year));
@@ -250,6 +255,17 @@ export async function loadAll() {
   filterCategory.update((selected) =>
     selected === 'uncategorized' ? selected : reselect(cats)(selected)
   );
+}
+
+// ── Recurring items ──────────────────────────────────────────────────
+export async function saveRecurringItem(item) {
+  await saveRecurring(item);
+  recurring.set(await getRecurring());
+}
+
+export async function removeRecurringItem(id) {
+  await deleteRecurring(id);
+  recurring.set(await getRecurring());
 }
 
 // ── Backup ───────────────────────────────────────────────────────────

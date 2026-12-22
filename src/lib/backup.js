@@ -6,6 +6,7 @@ export const STORES = [
   'tags',
   'uploads',
   'merchants',
+  'recurring',
 ];
 
 const FORMAT = 'ledger-backup';
@@ -34,6 +35,8 @@ export function parseBackup(text) {
   if (backup.version !== VERSION) {
     throw new Error('This backup version is not supported.');
   }
+  // Backups made before recurring items existed
+  if (backup.data) backup.data.recurring ??= [];
   const complete = STORES.every(
     (store) =>
       Array.isArray(backup.data?.[store]) &&
