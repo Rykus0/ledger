@@ -4,8 +4,6 @@
 
 ## Uploads
 
-- User specified column structure and mapping to Ledger data
-
 ## Transactions
 
 ## Merchants
@@ -14,17 +12,12 @@
 
 - Assign category to all transactions matching criteria (vendor/description/etc)
 - Add monthly average to category summary
-- Confirm before removing
 
 ## Filters
 
-- Dynamic date filters based on existing data
 - Exclusionary filters (not just include)
 
 ## Enhanced data
-
-- Create function to identify transfer based on description
-- Identify transfers, Expand 'type' to include 'transfer' and remove that from credit/debit.
 
 ## Budget and Planning
 
