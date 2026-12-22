@@ -8,37 +8,39 @@
   let canvas;
   let chart = null;
 
-  function getSpendByMerchant() {
-    const spending = {};
-    for (const merchant of merchants) {
-      spending[merchant.id] = 0;
-    }
+  // Inputs are arguments so Svelte re-runs this when either changes
+  $: if (chart) update(merchants, transactions);
 
+  function buildData(merchants, transactions) {
+    const spending = {};
     for (const tx of transactions) {
       if (tx.merchantId && tx.type === 'DEBIT') {
         spending[tx.merchantId] = (spending[tx.merchantId] || 0) + tx.amount;
       }
     }
 
-    return spending;
+    const ranked = merchants
+      .filter((m) => spending[m.id] > 0)
+      .toSorted((a, b) => spending[b.id] - spending[a.id]);
+    return {
+      labels: ranked.map((m) => m.name),
+      data: ranked.map((m) => spending[m.id]),
+      colors: ranked.map((m) => m.color),
+    };
+  }
+
+  function update(merchants, transactions) {
+    const d = buildData(merchants, transactions);
+    chart.data.labels = d.labels;
+    chart.data.datasets[0].data = d.data;
+    chart.data.datasets[0].backgroundColor = d.colors;
+    chart.update();
   }
 
   onMount(() => {
     if (!canvas) return;
 
-    const spending = getSpendByMerchant();
-    const labels = merchants
-      .filter((m) => spending[m.id] > 0)
-      .toSorted((a, b) => spending[b.id] - spending[a.id])
-      .map((m) => m.name);
-    const data = labels.map((name) => {
-      const merchant = merchants.find((m) => m.name === name);
-      return spending[merchant.id];
-    });
-    const colors = merchants
-      .filter((m) => spending[m.id] > 0)
-      .toSorted((a, b) => spending[b.id] - spending[a.id])
-      .map((m) => m.color);
+    const { labels, data, colors } = buildData(merchants, transactions);
 
     chart = new Chart(canvas, {
       type: 'doughnut',

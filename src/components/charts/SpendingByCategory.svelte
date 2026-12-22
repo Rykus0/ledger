@@ -8,8 +8,10 @@
 
   let canvas;
   let chart;
+  let empty = false;
 
-  $: if (chart) update();
+  // Inputs are arguments so Svelte re-runs this when any of them changes
+  $: if (chart) update(txs, cats, tags);
 
   function buildData(txs, cats, tags) {
     const totals = {};
@@ -26,8 +28,9 @@
     };
   }
 
-  function update() {
+  function update(txs, cats, tags) {
     const d = buildData(txs, cats, tags);
+    empty = d.data.length === 0;
     chart.data.labels = d.labels;
     chart.data.datasets[0].data = d.data;
     chart.data.datasets[0].backgroundColor = d.colors;
@@ -36,6 +39,7 @@
 
   onMount(() => {
     const d = buildData(txs, cats, tags);
+    empty = d.data.length === 0;
     chart = new Chart(canvas, {
       type: 'doughnut',
       data: {
@@ -66,12 +70,12 @@
 </script>
 
 <div class="wrap">
-  {#if cats.length === 0 || tags.length === 0}
-    <p class="muted empty">
-      Tag transactions with categories to see this chart.
-    </p>
-  {:else}
+  <!-- The canvas stays mounted so the chart survives an empty filter result -->
+  <div class="canvas-box" class:hidden={empty}>
     <canvas bind:this={canvas}></canvas>
+  </div>
+  {#if empty}
+    <p class="muted empty">No categorized spending to show.</p>
   {/if}
 </div>
 
@@ -82,6 +86,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+  .canvas-box {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .hidden {
+    display: none;
   }
   .empty {
     font-size: 11px;
