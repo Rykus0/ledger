@@ -52,6 +52,11 @@
   async function handleMerchantChange(txId, merchantId) {
     await reassignMerchant(txId, merchantId);
   }
+  // What the rules decided, shown only while they are in charge
+  function automaticHint(tx) {
+    if (tx.transferOverride !== undefined) return '';
+    return tx.type === 'TRANSFER' ? ' (is a transfer)' : ' (not a transfer)';
+  }
 </script>
 
 <div class="transactions">
@@ -188,11 +193,7 @@
                       }}
                     >
                       <option value="auto">
-                        Automatic{tx.transferOverride === undefined
-                          ? tx.type === 'TRANSFER'
-                            ? ' (is a transfer)'
-                            : ' (not a transfer)'
-                          : ''}
+                        Automatic{automaticHint(tx)}
                       </option>
                       <option value="true">Transfer</option>
                       <option value="false">Not a transfer</option>
