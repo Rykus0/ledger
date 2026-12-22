@@ -7,6 +7,7 @@ export const STORES = [
   'uploads',
   'merchants',
   'recurring',
+  'accounts',
 ];
 
 const FORMAT = 'ledger-backup';
@@ -19,6 +20,17 @@ export function serializeBackup(data) {
     createdAt: new Date().toISOString(),
     data,
   });
+}
+
+// Backups made before accounts existed: everything goes to one checking account
+function addDefaultAccount(data) {
+  if (data.accounts) return;
+  data.accounts = [];
+  if (!data.transactions?.length) return;
+  data.accounts.push({ id: 1, name: 'Checking', kind: 'checking' });
+  for (const record of [...data.transactions, ...(data.uploads ?? [])]) {
+    record.accountId = 1;
+  }
 }
 
 /** Parse and validate a backup file. Throws with a readable message. */
@@ -36,7 +48,10 @@ export function parseBackup(text) {
     throw new Error('This backup version is not supported.');
   }
   // Backups made before recurring items existed
-  if (backup.data) backup.data.recurring ??= [];
+  if (backup.data) {
+    backup.data.recurring ??= [];
+    addDefaultAccount(backup.data);
+  }
   const complete = STORES.every(
     (store) =>
       Array.isArray(backup.data?.[store]) &&

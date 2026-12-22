@@ -1,58 +1,86 @@
 <script>
-  import { recurring, merchants, transactions } from '../../stores/data.js';
+  import {
+    recurring,
+    merchants,
+    transactions,
+    accounts,
+    filterAccounts,
+  } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
   import { dueDates, latestCharges } from '../../lib/recurring.js';
-  import { latestBalance } from '../../lib/forecast.js';
+  import { latestBalances } from '../../lib/forecast.js';
 
   let days = 30;
-  let entered = null; // a balance typed by the user, taken as of today
+  let entered = null; // a combined balance typed by the user, as of today
 
-  const sum = (list) => list.reduce((total, row) => total + row.amount, 0);
-
-  $: names = new Map($merchants.map((m) => [m.id, m.name]));
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  $: statement = latestBalance($transactions);
+  const sum = (list) => list.reduce((total, row) => total + row.amount, 0);
+
+  // A typed balance belongs to one selection of accounts
+  $: clearEntered($filterAccounts);
+  function clearEntered(selection) {
+    if (selection) entered = null;
+  }
+
+  $: names = new Map($merchants.map((m) => [m.id, m.name]));
+  $: selected = $accounts.filter(
+    (a) => $filterAccounts.length === 0 || $filterAccounts.includes(a.id)
+  );
+  // Only checking accounts hold cash. Card charges don't move the balance.
+  $: cash = selected.filter((a) => a.kind === 'checking');
+  $: statements = latestBalances($transactions);
+  $: known = cash.map((a) => statements.get(a.id)).filter(Boolean);
   $: override = typeof entered === 'number';
-  $: opening = override ? entered : (statement?.amount ?? 0);
-  // From a statement balance, include items expected since the statement
-  $: from = override || !statement ? today : dayAfter(statement.date, today);
-  $: all = upcoming($recurring, latestCharges($transactions), days, from);
+  $: statementTotal = known.reduce((total, s) => total + s.amount, 0);
+  $: opening = override ? entered : statementTotal;
+  $: oldest = known.toSorted((a, b) => a.date - b.date)[0]?.date;
+  $: stale = oldest && today - oldest > 45 * 86_400_000;
+  $: all = upcoming(
+    $recurring,
+    latestCharges($transactions),
+    days,
+    selected,
+    statements,
+    override
+  );
   $: projected = withBalance(all, opening);
   // Totals cover today onward; earlier rows only feed the balance
   $: rows = projected.filter((row) => row.date >= today);
-  $: bills = sum(rows.filter((row) => !row.income));
-  $: income = sum(rows.filter((row) => row.income));
-  $: low = lowest(projected);
-  $: stale = statement && today - statement.date > 45 * 86_400_000;
+  $: bills = sum(rows.filter((row) => row.kind === 'bill'));
+  $: income = sum(rows.filter((row) => row.kind === 'income'));
+  $: low = cash.length > 0 ? lowest(projected) : null;
 
-  function dayAfter(date, limit) {
+  function dayAfter(date) {
     const next = new Date(date);
     next.setDate(next.getDate() + 1);
-    return next < limit ? next : limit;
+    return next < today ? next : today;
   }
 
   function withBalance(list, start) {
     let balance = start;
     return list.map((row) => {
-      balance += row.income ? row.amount : -row.amount;
+      if (!row.cash) return { ...row, balance: null };
+      balance += row.kind === 'income' ? row.amount : -row.amount;
       return { ...row, balance };
     });
   }
 
   // Lowest point before the next income, or across the window without one
   function lowest(list) {
-    const payday = list.findIndex((row) => row.income && row.date >= today);
+    const payday = list.findIndex(
+      (row) => row.cash && row.kind === 'income' && row.date >= today
+    );
     const before = payday === -1 ? list : list.slice(0, payday);
     let low = null;
-    for (const row of before) {
+    for (const row of before.filter((row) => row.cash)) {
       if (!low || row.balance < low.balance) low = row;
     }
     return low;
   }
 
-  function upcoming(items, latest, span, from) {
+  function upcoming(items, latest, span, shown, balances, typed) {
     const to = new Date(today);
     to.setDate(to.getDate() + span);
 
@@ -60,16 +88,35 @@
       .filter((item) => item.status === 'confirmed')
       .flatMap((item) => {
         const kind = item.kind ?? 'bill';
-        const last = latest[kind].get(item.merchantId);
-        return dueDates(item, last, from, to).map((date) => ({
-          key: `${item.id}-${date.getTime()}`,
-          date,
-          name: names.get(item.merchantId) ?? item.name,
-          amount: item.amount,
-          income: kind === 'income',
-        }));
+        // A merchant item belongs to wherever it was last charged
+        const accountId = item.merchantId
+          ? latest.account.get(item.merchantId)
+          : item.accountId;
+        const account = shown.find((a) => a.id === accountId);
+        if (!account) return [];
+
+        const isCash = account.kind === 'checking';
+        const statement = balances.get(accountId);
+        // Include what was expected since this account's statement
+        const from =
+          isCash && statement && !typed ? dayAfter(statement.date) : today;
+        const dated = latest[kind === 'income' ? 'income' : 'bill'];
+        return dueDates(item, dated.get(item.merchantId), from, to).map(
+          (date) => ({
+            key: `${item.id}-${date.getTime()}`,
+            date,
+            name: names.get(item.merchantId) ?? item.name,
+            amount: item.amount,
+            account: account.name,
+            cash: isCash,
+            kind,
+          })
+        );
       })
-      .toSorted((a, b) => a.date - b.date || a.income - b.income);
+      .toSorted(
+        (a, b) =>
+          a.date - b.date || (a.kind === 'income') - (b.kind === 'income')
+      );
   }
 </script>
 
@@ -89,29 +136,35 @@
     <strong>{usd(income - bills)}</strong>
   </p>
 
-  <p>
-    <label>
-      Starting balance
-      <input
-        type="number"
-        step="0.01"
-        bind:value={entered}
-        placeholder={statement?.amount.toFixed(2) ?? '0.00'}
-      />
-    </label>
-    <span class="muted">
-      {#if override}
-        your figure, as of today
-      {:else if statement}
-        from your statement of {statement.date.toLocaleDateString('en-US')}
-      {/if}
-    </span>
-  </p>
-  {#if stale && !override}
-    <p class="debit">
-      That statement is over 45 days old. Import a newer one or enter your
-      balance.
+  {#if cash.length === 0}
+    <p class="muted">
+      No checking account is selected, so there is no balance to project.
     </p>
+  {:else}
+    <p>
+      <label>
+        Starting balance
+        <input
+          type="number"
+          step="0.01"
+          bind:value={entered}
+          placeholder={statementTotal.toFixed(2)}
+        />
+      </label>
+      <span class="muted">
+        {#if override}
+          your figure, as of today
+        {:else}
+          {cash.map((a) => a.name).join(' + ')}, from the latest statements
+        {/if}
+      </span>
+    </p>
+    {#if stale && !override}
+      <p class="debit">
+        A statement is over 45 days old. Import a newer one or enter your
+        balance.
+      </p>
+    {/if}
   {/if}
   {#if low}
     <p>
@@ -128,7 +181,9 @@
     <table>
       <thead>
         <tr>
-          <th>Date</th><th>Item</th><th class="amount">Amount</th>
+          <th>Date</th><th>Item</th><th>Account</th><th class="amount"
+            >Amount</th
+          >
           <th class="amount">Balance</th>
         </tr>
       </thead>
@@ -143,11 +198,15 @@
               })}
             </td>
             <td>{row.name}</td>
-            <td class="amount {row.income ? 'credit' : 'debit'}">
-              {row.income ? '+' : '−'}{usd(row.amount)}
+            <td class="muted">{row.account}</td>
+            <td class="amount {row.kind === 'income' ? 'credit' : 'debit'}">
+              {row.kind === 'income' ? '+' : '−'}{usd(row.amount)}
             </td>
-            <td class="amount" class:debit={row.balance < 0}>
-              {usd(row.balance)}
+            <td
+              class="amount"
+              class:debit={row.balance !== null && row.balance < 0}
+            >
+              {row.balance === null ? 'on card' : usd(row.balance)}
             </td>
           </tr>
         {/each}

@@ -106,7 +106,8 @@ export function dueDates(item, lastCharge, from, to) {
 
 /** Latest date per merchant, for money out and money in separately. */
 export function latestCharges(txs) {
-  const latest = { bill: new Map(), income: new Map() };
+  // `account` is where each merchant's latest money-out charge happened
+  const latest = { bill: new Map(), income: new Map(), account: new Map() };
   for (const tx of txs) {
     const credit =
       tx.type === 'CREDIT' || (tx.type === 'TRANSFER' && tx.credit);
@@ -114,6 +115,7 @@ export function latestCharges(txs) {
     const known = dates.get(tx.merchantId);
     if (!known || new Date(tx.date) > new Date(known)) {
       dates.set(tx.merchantId, tx.date);
+      if (!credit) latest.account.set(tx.merchantId, tx.accountId);
     }
   }
   return latest;

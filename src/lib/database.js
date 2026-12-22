@@ -3,13 +3,13 @@ import { generateRandomColor } from './format.js';
 import { STORES } from './backup.js';
 
 const DB_NAME = 'ledger';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 let _database = null;
 
 export async function getDB() {
   if (_database) return _database;
   _database = await openDB(DB_NAME, DB_VERSION, {
-    upgrade(database, oldVersion) {
+    async upgrade(database, oldVersion, newVersion, upgradeTx) {
       // ── v1: Initial schema (runs on first install) ───────────────────
       if (oldVersion === 0) {
         const tx = database.createObjectStore('transactions', {
@@ -63,6 +63,30 @@ export async function getDB() {
           keyPath: 'id',
           autoIncrement: true,
         });
+      }
+
+      // ── v7: Accounts. Existing data goes to one checking account ─────
+      if (oldVersion < 7) {
+        const accounts = database.createObjectStore('accounts', {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
+        let cursor = await upgradeTx.objectStore('transactions').openCursor();
+        if (cursor) {
+          const accountId = await accounts.add({
+            name: 'Checking',
+            kind: 'checking',
+          });
+          while (cursor) {
+            await cursor.update({ ...cursor.value, accountId });
+            cursor = await cursor.continue();
+          }
+          let upload = await upgradeTx.objectStore('uploads').openCursor();
+          while (upload) {
+            await upload.update({ ...upload.value, accountId });
+            upload = await upload.continue();
+          }
+        }
       }
     },
   });
@@ -176,11 +200,12 @@ export async function untagTransaction(txId) {
   await replaceTags(txId, null);
 }
 
-export async function logUpload(fileName, rowCount) {
+export async function logUpload(fileName, rowCount, accountId) {
   const database = await getDB();
   return database.add('uploads', {
     fileName,
     rowCount,
+    accountId,
     uploadedAt: new Date().toISOString(),
   });
 }
@@ -341,4 +366,31 @@ export async function saveRecurring(record) {
 export async function deleteRecurring(id) {
   const database = await getDB();
   await database.delete('recurring', id);
+}
+
+export async function getAccounts() {
+  const database = await getDB();
+  return database.getAll('accounts');
+}
+
+export async function saveAccount(account) {
+  const database = await getDB();
+  return database.put('accounts', account);
+}
+
+export async function deleteAccount(id) {
+  const database = await getDB();
+  await database.delete('accounts', id);
+}
+
+export async function setUploadAccount(uploadId, accountId) {
+  const database = await getDB();
+  const t = database.transaction(['uploads', 'transactions'], 'readwrite');
+  const uploads = t.objectStore('uploads');
+  await uploads.put({ ...(await uploads.get(uploadId)), accountId });
+  const index = t.objectStore('transactions').index('by_upload');
+  for (const record of await index.getAll(uploadId)) {
+    await t.objectStore('transactions').put({ ...record, accountId });
+  }
+  await t.done;
 }

@@ -20,12 +20,12 @@
   $: confirmed = $recurring
     .filter((item) => item.status === 'confirmed')
     .toSorted((a, b) => monthlyAmount(b) - monthlyAmount(a));
-  $: bills = confirmed.filter((item) => item.kind !== 'income');
+  $: bills = confirmed.filter((item) => (item.kind ?? 'bill') === 'bill');
   $: total = bills.reduce((sum, item) => sum + monthlyAmount(item), 0);
   $: latest = latestCharges($transactions);
 
   const lastCharge = (item, dates) =>
-    dates[item.kind ?? 'bill'].get(item.merchantId);
+    dates[item.kind === 'income' ? 'income' : 'bill'].get(item.merchantId);
 
   function nextDate(item, dates) {
     const from = new Date();
@@ -76,6 +76,9 @@
               {:else}
                 {name}
               {/if}
+              {#if item.kind === 'payment'}<span class="muted"
+                  >(card payment)</span
+                >{/if}
               {#if item.kind === 'income'}<span class="muted">(income)</span
                 >{/if}
             </td>

@@ -149,6 +149,13 @@ Hand-added items have `merchantId: null` plus `name` and `kind`
 (`bill` or `income`). Due dates are computed, not stored. Merging or
 deleting merchants must keep it consistent. Detection results are not stored.
 
+### Accounts
+
+The `accounts` store (schema v7) holds `{ id, name, kind, mapping?, invert? }`,
+where `kind` is `checking` or `credit`. Transactions and uploads carry an
+`accountId`. Duplicate detection is per account. Only checking balances feed the
+forecast. `classify` needs the accounts to pair card payments as transfers.
+
 ### Reactivity contract
 
 ```

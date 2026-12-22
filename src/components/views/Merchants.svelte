@@ -5,6 +5,7 @@
     transactions,
     categories,
     includeTransfers,
+    filterAccounts,
     clearFilters,
     drillDown,
   } from '../../stores/data.js';
@@ -24,7 +25,10 @@
   let editingId = null;
   let editName = '';
   let editColor = '';
-  $: countedTxs = countable($transactions, $includeTransfers);
+  $: countedTxs = countable($transactions, $includeTransfers).filter(
+    (tx) =>
+      $filterAccounts.length === 0 || $filterAccounts.includes(tx.accountId)
+  );
   let newCategoryId = null;
   let editCategoryId = null;
 

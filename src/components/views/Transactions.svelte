@@ -6,6 +6,7 @@
     categories,
     merchants,
     directTags,
+    accounts,
     effectiveTags,
     searchQuery,
     tagTx,
@@ -104,7 +105,14 @@
             on:click={() => (selectedTx = selectedTx === tx.id ? null : tx.id)}
           >
             <td class="date muted">{tx.date}</td>
-            <td class="desc">{tx.description}</td>
+            <td class="desc">
+              {tx.description}
+              {#if $accounts.length > 1}
+                <div class="muted">
+                  {$accounts.find((a) => a.id === tx.accountId)?.name}
+                </div>
+              {/if}
+            </td>
             <td
               class="r"
               class:debit={tx.type === 'DEBIT'}

@@ -21,23 +21,30 @@ export function latestBalance(txs) {
   return { amount: final.balance, date: new Date(last) };
 }
 
+/** Latest balance and statement date for each account. */
+export function latestBalances(txs) {
+  const groups = Map.groupBy(txs, (tx) => tx.accountId);
+  return new Map([...groups].map(([id, list]) => [id, latestBalance(list)]));
+}
+
 /**
  * Confirmed merchant bills that did not arrive or cost more than saved.
- * "Missed" is judged against the newest imported date, not today, so data that
+ * "Missed" is judged against the account's newest imported date, not today, so data that
  * simply hasn't been imported yet raises nothing.
  */
 export function findAlerts(items, txs) {
-  const balance = latestBalance(txs);
-  if (!balance) return [];
-  const cutoff = new Date(balance.date);
-  cutoff.setDate(cutoff.getDate() - GRACE_DAYS);
-  const latest = latestCharges(txs).bill;
+  const latest = latestCharges(txs);
+  const statements = latestBalances(txs);
 
   const alerts = [];
   for (const item of items) {
     if (item.status !== 'confirmed' || !item.merchantId) continue;
     if (item.kind === 'income') continue;
-    const last = latest.get(item.merchantId);
+    const last = latest.bill.get(item.merchantId);
+    const statement = statements.get(latest.account.get(item.merchantId));
+    if (!statement) continue;
+    const cutoff = new Date(statement.date);
+    cutoff.setDate(cutoff.getDate() - GRACE_DAYS);
 
     const [missed] = dueDates(item, last, new Date(0), cutoff);
     if (missed) alerts.push({ type: 'missed', item, date: missed });

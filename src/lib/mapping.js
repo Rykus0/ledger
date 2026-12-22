@@ -37,7 +37,11 @@ export const FIELDS = [
 const simplify = (text) => text.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
 
 /** Preselect a field for each header that matches its name or an alias. */
-export function guessMapping(headers) {
+export function guessMapping(headers, saved = {}) {
+  // A layout already saved for the account wins over guessing
+  if (headers.every((header) => header in saved)) {
+    return Object.fromEntries(headers.map((header) => [header, saved[header]]));
+  }
   const used = new Set();
   return Object.fromEntries(
     headers.map((header) => {
@@ -76,7 +80,7 @@ function cleanDate(value = '') {
   return `${Number(iso[2])}/${Number(iso[3])}/${iso[1]}`;
 }
 
-function mapRow(row, mapping) {
+function mapRow(row, mapping, invert) {
   const result = {};
   for (const [header, key] of Object.entries(mapping)) {
     if (key !== SKIP) result[key] = row[header] ?? '';
@@ -84,6 +88,11 @@ function mapRow(row, mapping) {
   result.Date = cleanDate(result.Date);
   for (const key of ['Debit', 'Credit', 'Amount', 'Balance']) {
     result[key] = cleanNumber(result[key]);
+  }
+  if (invert && result.Amount) {
+    result.Amount = result.Amount.startsWith('-')
+      ? result.Amount.slice(1)
+      : `-${result.Amount}`;
   }
   // Separate debit/credit columns win over a signed amount
   if (!result.Debit && !result.Credit && result.Amount) {
@@ -93,8 +102,8 @@ function mapRow(row, mapping) {
 }
 
 /** Rows re-keyed to ledger columns. Rows without a readable date are dropped. */
-export function applyMapping(rows, mapping) {
+export function applyMapping(rows, mapping, invert = false) {
   return rows
-    .map((row) => mapRow(row, mapping))
+    .map((row) => mapRow(row, mapping, invert))
     .filter((row) => !Number.isNaN(new Date(row.Date).getTime()));
 }

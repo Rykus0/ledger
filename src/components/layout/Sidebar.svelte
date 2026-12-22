@@ -3,6 +3,8 @@
   import {
     categories,
     availableYears,
+    accounts,
+    filterAccounts,
     filterYear,
     includeTransfers,
     filterMonth,
@@ -42,6 +44,31 @@
   </nav>
 
   <div class="filters">
+    {#if $accounts.length > 0}
+      <p class="filter-label">Account</p>
+      <button
+        class="chip"
+        class:active={$filterAccounts.length === 0}
+        on:click={() => filterAccounts.set([])}
+      >
+        All
+      </button>
+      {#each $accounts as account (account.id)}
+        <button
+          class="chip"
+          class:active={$filterAccounts.includes(account.id)}
+          aria-pressed={$filterAccounts.includes(account.id)}
+          on:click={() =>
+            filterAccounts.update((ids) =>
+              ids.includes(account.id)
+                ? ids.filter((id) => id !== account.id)
+                : [...ids, account.id]
+            )}
+        >
+          {account.name}
+        </button>
+      {/each}
+    {/if}
     <button class="clear" disabled={!$hasActiveFilters} on:click={clearFilters}>
       Clear all filters
     </button>

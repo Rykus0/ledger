@@ -21,6 +21,10 @@ import {
   clearAll,
   readAll,
   getRecurring,
+  getAccounts,
+  saveAccount as databaseSaveAccount,
+  deleteAccount,
+  setUploadAccount,
   saveRecurring,
   deleteRecurring,
   replaceAll,
@@ -34,6 +38,8 @@ export const transactions = writable([]); // Initialize with empty array to ensu
 export const categories = writable([]);
 export const merchants = writable([]);
 export const recurring = writable([]);
+export const accounts = writable([]);
+export const filterAccounts = writable([]); // account ids, [] for All
 export const tags = writable([]); // [{ id, txId, categoryId }]
 export const uploads = writable([]);
 
@@ -96,8 +102,9 @@ export const filteredTxs = derived(
     filterMerchant,
     effectiveTags,
     searchQuery,
+    filterAccounts,
   ],
-  ([$txs, $year, $month, $category, $merchant, $tags, $q]) => {
+  ([$txs, $year, $month, $category, $merchant, $tags, $q, $accounts]) => {
     const q = $q.toLowerCase();
     return $txs.filter((tx) => {
       // Year filter - AND logic: if array is not empty, tx.year must match ALL selected years
@@ -113,6 +120,9 @@ export const filteredTxs = derived(
         return false;
       }
 
+      if ($accounts.length > 0 && !$accounts.includes(tx.accountId))
+        return false;
+
       // Merchant filter
       if ($merchant && tx.merchantId !== $merchant.id) return false;
 
@@ -124,8 +134,16 @@ export const filteredTxs = derived(
 );
 
 export const hasActiveFilters = derived(
-  [filterYear, filterMonth, filterCategory, filterMerchant, searchQuery],
-  ([$year, $month, $category, $merchant, $query]) =>
+  [
+    filterYear,
+    filterMonth,
+    filterCategory,
+    filterMerchant,
+    searchQuery,
+    filterAccounts,
+  ],
+  ([$year, $month, $category, $merchant, $query, $accounts]) =>
+    $accounts.length > 0 ||
     $year.length > 0 ||
     $month.length > 0 ||
     $category !== null ||
@@ -139,6 +157,7 @@ export function clearFilters() {
   filterCategory.set(null);
   filterMerchant.set(null);
   searchQuery.set('');
+  filterAccounts.set([]);
 }
 
 const byId = (store, id) => get(store).find((r) => r.id === id) ?? null;
@@ -239,7 +258,12 @@ export async function loadAll() {
     getUploads(),
     getMerchants(),
   ]);
-  transactions.set(classify(txs));
+  const accts = await getAccounts();
+  accounts.set(accts);
+  filterAccounts.update((selected) =>
+    selected.filter((id) => accts.some((a) => a.id === id))
+  );
+  transactions.set(classify(txs, accts));
   categories.set(cats);
   tags.set(tgs);
   uploads.set(ups);
@@ -255,6 +279,23 @@ export async function loadAll() {
   filterCategory.update((selected) =>
     selected === 'uncategorized' ? selected : reselect(cats)(selected)
   );
+}
+
+// ── Accounts ─────────────────────────────────────────────────────────
+export async function saveAccount(account) {
+  const id = await databaseSaveAccount(account);
+  await loadAll(); // the account kind affects which rows are transfers
+  return id;
+}
+
+export async function removeAccount(id) {
+  await deleteAccount(id);
+  await loadAll();
+}
+
+export async function moveUpload(uploadId, accountId) {
+  await setUploadAccount(uploadId, accountId);
+  await loadAll();
 }
 
 // ── Recurring items ──────────────────────────────────────────────────
@@ -280,15 +321,16 @@ export async function restoreBackup(backup) {
 }
 
 // ── CSV Import ───────────────────────────────────────────────────────
-export async function importCSV(rows, fileName) {
+export async function importCSV(rows, fileName, accountId) {
+  const history = await getTransactions();
   const fresh = withoutDuplicates(
-    rows.map((r) => normalizeRow(r)),
-    await getTransactions()
+    rows.map((r) => ({ ...normalizeRow(r), accountId })),
+    history.filter((tx) => tx.accountId === accountId)
   );
   const skipped = rows.length - fresh.length;
   if (fresh.length === 0) return { added: 0, skipped };
 
-  const uploadId = await logUpload(fileName, fresh.length);
+  const uploadId = await logUpload(fileName, fresh.length, accountId);
   const normalized = fresh.map((tx) => ({ ...tx, uploadId }));
 
   // Extract unique merchant names from descriptions
@@ -506,7 +548,7 @@ export async function updateMerchant(id, name, color, categoryId) {
 export async function reassignMerchant(txId, merchantId) {
   await updateTransactionMerchant(txId, merchantId);
   const txs = await getTransactions();
-  transactions.set(classify(txs));
+  transactions.set(classify(txs, get(accounts)));
 }
 
 // Every name the selected merchants answer to → matching transaction count

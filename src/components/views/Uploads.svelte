@@ -5,11 +5,15 @@
     removeUpload,
     getTransactionsForUpload,
     createBackup,
+    accounts,
+    saveAccount,
+    moveUpload,
     restoreBackup,
   } from '../../stores/data.js';
   import { parseCSVFile } from '../../lib/csv.js';
   import { parseBackup } from '../../lib/backup.js';
   import ColumnMapping from '../ui/ColumnMapping.svelte';
+  import Accounts from '../ui/Accounts.svelte';
   import { getUploadDateRange } from '../../lib/format.js';
 
   let dragging = false;
@@ -48,10 +52,12 @@
     }
   }
 
-  async function importFile(file, rows) {
+  async function importFile(file, { rows, account, mapping, invert }) {
     loading = true;
     try {
-      const { added, skipped } = await importCSV(rows, file.name);
+      // The column layout is remembered on the account
+      const accountId = await saveAccount({ ...account, mapping, invert });
+      const { added, skipped } = await importCSV(rows, file.name, accountId);
       const note = skipped ? ` Skipped ${skipped} already imported.` : '';
       report(`${file.name}: imported ${added} transactions.${note}`);
     } catch (error) {
@@ -165,6 +171,7 @@
           fileName={queue[0].name}
           headers={queue[0].headers}
           rows={queue[0].rows}
+          accounts={$accounts}
           on:import={(event) => importFile(queue[0], event.detail)}
           on:cancel={() => cancelFile(queue[0])}
         />
@@ -198,6 +205,8 @@
     {/if}
   </section>
 
+  <Accounts />
+
   <!-- Upload history -->
   <div class="upload-list">
     <h3>Upload History</h3>
@@ -217,6 +226,15 @@
               {getUploadDateRange(getTransactionsForUpload(up.id))}
             </div>
           </div>
+          <select
+            aria-label="Account for {up.fileName}"
+            value={up.accountId}
+            on:change={(event) => moveUpload(up.id, Number(event.target.value))}
+          >
+            {#each $accounts as account (account.id)}
+              <option value={account.id}>{account.name}</option>
+            {/each}
+          </select>
           <button class="del" on:click={() => confirmRemove(up)}>Remove</button>
         </div>
       {/each}

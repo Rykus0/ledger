@@ -1,5 +1,5 @@
 <script>
-  import { saveRecurringItem } from '../../stores/data.js';
+  import { saveRecurringItem, accounts } from '../../stores/data.js';
   import { FREQUENCIES } from '../../lib/recurring.js';
   import Button from './Button.svelte';
 
@@ -8,13 +8,21 @@
   let amount = null;
   let frequency = 'monthly';
   let dueDate = '';
+  let accountId = null;
 
-  $: valid = name.trim() && amount > 0 && dueDate;
+  // Income and card payments move cash, so they belong to a checking account
+  $: choices = $accounts.filter(
+    (a) => kind === 'bill' || a.kind === 'checking'
+  );
+  $: chosen = choices.find((a) => a.id === accountId) ?? choices[0];
+
+  $: valid = name.trim() && amount > 0 && dueDate && chosen;
 
   async function add() {
     if (!valid) return;
     await saveRecurringItem({
       merchantId: null,
+      accountId: chosen.id,
       status: 'confirmed',
       name: name.trim(),
       kind,
@@ -35,6 +43,16 @@
     <select aria-label="Bill or income" bind:value={kind}>
       <option value="bill">Bill</option>
       <option value="income">Income</option>
+      <option value="payment">Card payment</option>
+    </select>
+    <select
+      aria-label="Account"
+      value={chosen?.id}
+      on:change={(event) => (accountId = Number(event.target.value))}
+    >
+      {#each choices as account (account.id)}
+        <option value={account.id}>{account.name}</option>
+      {/each}
     </select>
     <input
       type="number"
