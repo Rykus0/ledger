@@ -12,8 +12,12 @@
   // Recurring transaction detection algorithm
   $: recurringList = (() => {
     // Group all debit transactions by merchant
+    // Unassigned transactions have no merchant to recur under
+    const merchantIds = new Set($merchants.map((m) => m.id));
     const merchantGroups = groupByMerchant(
-      $filteredTxs.filter((tx) => tx.type === 'DEBIT')
+      $filteredTxs.filter(
+        (tx) => tx.type === 'DEBIT' && merchantIds.has(tx.merchantId)
+      )
     );
 
     // Identify recurring transactions

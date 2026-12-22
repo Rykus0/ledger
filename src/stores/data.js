@@ -190,8 +190,15 @@ export async function loadAll() {
 
 // ── CSV Import ───────────────────────────────────────────────────────
 export async function importCSV(rows, fileName) {
-  const uploadId = await logUpload(fileName, rows.length);
-  const normalized = rows.map((r) => normalizeRow(r, uploadId));
+  const fresh = withoutDuplicates(
+    rows.map((r) => normalizeRow(r)),
+    await getTransactions()
+  );
+  const skipped = rows.length - fresh.length;
+  if (fresh.length === 0) return { added: 0, skipped };
+
+  const uploadId = await logUpload(fileName, fresh.length);
+  const normalized = fresh.map((tx) => ({ ...tx, uploadId }));
 
   // Extract unique merchant names from descriptions
   const merchantNames = new Set();
@@ -224,7 +231,36 @@ export async function importCSV(rows, fileName) {
 
   await insertTransactions(normalized);
   await loadAll();
-  return normalized.length;
+  return { added: normalized.length, skipped };
+}
+
+// Balance is left out so a restated running balance can't hide a duplicate
+function duplicateKey(tx) {
+  return JSON.stringify([
+    new Date(tx.date).toDateString(),
+    tx.type,
+    tx.debit,
+    tx.credit,
+    tx.description.replaceAll(/\s+/g, ' '),
+    tx.refNo,
+    tx.checkNumber,
+  ]);
+}
+
+// Matches by count: identical rows within one file are real repeat purchases,
+// so only as many are skipped as are already stored
+function withoutDuplicates(incoming, existing) {
+  const stored = new Map();
+  for (const tx of existing) {
+    const key = duplicateKey(tx);
+    stored.set(key, (stored.get(key) ?? 0) + 1);
+  }
+  return incoming.filter((tx) => {
+    const key = duplicateKey(tx);
+    const remaining = stored.get(key) ?? 0;
+    if (remaining > 0) stored.set(key, remaining - 1);
+    return remaining === 0;
+  });
 }
 
 // Statement or current name → merchant id, used to match imports
@@ -268,13 +304,12 @@ function recoverNames(merchantList, txs) {
     .filter(([, id]) => damaged.has(id));
 }
 
-function normalizeRow(r, uploadId) {
+function normalizeRow(r) {
   // Webster CSV columns: Date, ReferenceNo., Type, Description, Debit, Credit, CheckNumber, Balance
   const rawDate = r['Date'] || '';
   const d = new Date(rawDate);
   const amount = Number.parseFloat(r['Debit'] || r['Credit'] || 0);
   return {
-    uploadId,
     date: rawDate,
     year: Number.isNaN(d) ? null : d.getFullYear(),
     month: Number.isNaN(d) ? null : d.getMonth() + 1, // 1-indexed

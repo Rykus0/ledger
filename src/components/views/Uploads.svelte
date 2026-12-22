@@ -13,23 +13,32 @@
   let loading = false;
 
   async function handleFiles(files) {
+    const results = [];
     for (const file of files) {
       if (!file.name.endsWith('.csv')) {
-        status = 'Only CSV files are supported.';
+        results.push(`${file.name}: only CSV files are supported.`);
+        status = results.join(' ');
         continue;
       }
       loading = true;
       status = `Parsing ${file.name}…`;
       try {
         const rows = await parseCSVFile(file);
-        const count = await importCSV(rows, file.name);
-        status = `Imported ${count} transactions from ${file.name}.`;
+        const { added, skipped } = await importCSV(rows, file.name);
+        const note = skipped ? ` Skipped ${skipped} already imported.` : '';
+        results.push(`${file.name}: imported ${added} transactions.${note}`);
       } catch (error) {
-        status = `Error: ${error.message}`;
+        results.push(`${file.name}: error: ${error.message}`);
       } finally {
         loading = false;
+        status = results.join(' ');
       }
     }
+  }
+
+  async function confirmRemove(upload) {
+    const message = `Remove "${upload.fileName}" and its ${upload.rowCount} transactions? This can't be undone. Rows skipped as duplicates in later files will be removed too.`;
+    if (confirm(message)) await removeUpload(upload.id);
   }
 
   function onDrop(event) {
@@ -92,9 +101,7 @@
               {getUploadDateRange(getTransactionsForUpload(up.id))}
             </div>
           </div>
-          <button class="del" on:click={() => removeUpload(up.id)}
-            >Remove</button
-          >
+          <button class="del" on:click={() => confirmRemove(up)}>Remove</button>
         </div>
       {/each}
     {/if}

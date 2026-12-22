@@ -10,17 +10,11 @@
 
 ## Merchants
 
-- Keep the original merchant name. All others matching that name will reuse this merchant instead of creating a new one.
-- \*Merge merchants - original name becomes a list, update logic for managing and matching original names
-
 ## Categorization
 
 - Assign category to all transactions matching criteria (vendor/description/etc)
 - Add monthly average to category summary
 - Confirm before removing
-- Assign category to merchant - all transactions for that merchant will also have that tag
-  - do not add to transaction, merchant will have a categoryId. Merge this reference with transaction data
-  - One category per merchant
 
 ## Filters
 

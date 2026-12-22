@@ -3,6 +3,8 @@
     categories,
     effectiveTags,
     filteredTxs,
+    merchants,
+    tags,
     addCategory,
     removeCategory,
     updateCategory,
@@ -29,6 +31,15 @@
 
   async function cancelEdit() {
     editingId = null;
+  }
+
+  async function confirmRemove(category) {
+    const tagged = $tags.filter((t) => t.categoryId === category.id).length;
+    const linked = $merchants.filter(
+      (m) => m.categoryId === category.id
+    ).length;
+    const message = `Remove category "${category.name}"? This can't be undone. It is set directly on ${tagged} transaction(s) and assigned to ${linked} merchant(s).`;
+    if (confirm(message)) await removeCategory(category.id);
   }
 
   function spendForCategory(catId, $tags, $txs) {
@@ -84,8 +95,7 @@
               color = cat.color;
             }}>Edit</button
           >
-          <button class="del" on:click={() => removeCategory(cat.id)}
-            >Remove</button
+          <button class="del" on:click={() => confirmRemove(cat)}>Remove</button
           >
         </div>
       {/if}
