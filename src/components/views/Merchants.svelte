@@ -31,6 +31,19 @@
   );
   $: categoryNames = new Map($categories.map((c) => [c.id, c.name]));
 
+  let filterText = '';
+  $: needle = filterText.trim().toLowerCase();
+  // Matches the current name or a statement name. The row being edited stays put.
+  $: visibleMerchants = $merchants
+    .filter(
+      (m) =>
+        m.id === editingId ||
+        [m.name, m.originalName, ...(m.aliases ?? [])].some((name) =>
+          name?.toLowerCase().includes(needle)
+        )
+    )
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+
   let checkedIds = [];
   let chosenTargetId = null;
   let excludedNames = [];
@@ -48,6 +61,13 @@
     $merchants,
     $transactions
   );
+
+  // Not bind:group, which forgets selections the filter has hidden
+  function toggleChecked(id) {
+    checkedIds = checkedIds.includes(id)
+      ? checkedIds.filter((checked) => checked !== id)
+      : [...checkedIds, id];
+  }
 
   function clearSelection() {
     checkedIds = [];
@@ -204,8 +224,23 @@
       manually.
     </p>
   {:else}
+    <input
+      type="search"
+      class="filter"
+      placeholder="Filter merchants…"
+      aria-label="Filter merchants"
+      bind:value={filterText}
+      on:keydown={(event) => {
+        if (event.key === 'Escape') filterText = '';
+      }}
+    />
+    {#if needle}
+      <p class="muted filter-count" role="status">
+        {visibleMerchants.length} of {$merchants.length} merchants
+      </p>
+    {/if}
     <div class="list">
-      {#each $merchants.toSorted( (a, b) => a.name.localeCompare(b.name) ) as merchant (merchant.id)}
+      {#each visibleMerchants as merchant (merchant.id)}
         <div class="item">
           {#if editingId === merchant.id}
             <!-- Edit mode -->
@@ -240,8 +275,8 @@
               <input
                 type="checkbox"
                 aria-label="Select {merchant.name} for merging"
-                bind:group={checkedIds}
-                value={merchant.id}
+                checked={checkedIds.includes(merchant.id)}
+                on:change={() => toggleChecked(merchant.id)}
               />
               <div
                 class="color-badge"
@@ -414,6 +449,22 @@
     color: var(--accent-tag);
     font-size: 0.875rem;
     margin-bottom: var(--s1);
+  }
+
+  .filter {
+    width: 100%;
+    margin-bottom: var(--s3);
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    background: white;
+    color: var(--ink);
+  }
+
+  .filter-count {
+    margin-bottom: var(--s3);
+    font-size: 0.875rem;
   }
 
   .spend {
