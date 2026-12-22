@@ -3,8 +3,8 @@
 // reclassifies existing data with no migration.
 
 export function isTransfer(tx) {
-  const description = (tx.description ?? '').toUpperCase();
-  return description.startsWith('WEB TXFR') || description.includes('TRANSFER');
+  // Banks abbreviate "transfer" as XFER or TXFR, e.g. "WEB XFER TO SAV"
+  return /TRANSFER|\bT?XFER\b|\bTXFR\b/i.test(tx.description ?? '');
 }
 
 const MATCH_DAYS = 5;
