@@ -1,5 +1,11 @@
 <script>
-  import { merchants, transactions, categories } from '../../stores/data.js';
+  import { countable } from '../../lib/transfers.js';
+  import {
+    merchants,
+    transactions,
+    categories,
+    includeTransfers,
+  } from '../../stores/data.js';
   import {
     addMerchant,
     updateMerchant,
@@ -16,6 +22,7 @@
   let editingId = null;
   let editName = '';
   let editColor = '';
+  $: countedTxs = countable($transactions, $includeTransfers);
   let newCategoryId = null;
   let editCategoryId = null;
 
@@ -248,7 +255,7 @@
                   </div>
                 {/if}
                 <div class="spend">
-                  {usd(spendForMerchant(merchant.id, $transactions))}
+                  {usd(spendForMerchant(merchant.id, countedTxs))}
                 </div>
               </div>
               <div class="actions">

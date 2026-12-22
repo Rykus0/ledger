@@ -1,6 +1,6 @@
 <script>
   import {
-    filteredTxs,
+    reportTxs,
     categories,
     merchants,
     effectiveTags,
@@ -17,7 +17,7 @@
     .map((m) => ({
       id: m.id,
       name: m.name,
-      spend: spendForMerchant(m.id, $filteredTxs),
+      spend: spendForMerchant(m.id, $reportTxs),
     }))
     .filter((m) => m.spend > 0)
     .toSorted((a, b) => b.spend - a.spend)
@@ -55,12 +55,12 @@
   <div class="charts-row">
     <div class="chart-box wide">
       <h3>Monthly Spending</h3>
-      <SpendingByMonth txs={$filteredTxs} />
+      <SpendingByMonth txs={$reportTxs} />
     </div>
     <div class="chart-box">
       <h3>By Category</h3>
       <SpendingByCategory
-        txs={$filteredTxs}
+        txs={$reportTxs}
         cats={$categories}
         tags={$effectiveTags}
       />
@@ -69,7 +69,7 @@
 
   <div class="chart-box">
     <h3>By Merchant</h3>
-    <SpendingByMerchant merchants={$merchants} transactions={$filteredTxs} />
+    <SpendingByMerchant merchants={$merchants} transactions={$reportTxs} />
   </div>
 
   <div class="section">

@@ -20,6 +20,7 @@ import {
   updateTransactionMerchant,
   clearAll,
 } from '../lib/database.js';
+import { classify, countable } from '../lib/transfers.js';
 import { extractMerchant } from '../lib/parse.js';
 
 export const transactions = writable([]); // Initialize with empty array to ensure iterability
@@ -114,7 +115,14 @@ export const filteredTxs = derived(
   }
 );
 
-export const totalMonths = derived([filteredTxs], ([$txs]) => {
+// Charts and summaries read this; the transaction list reads filteredTxs
+export const includeTransfers = writable(false);
+export const reportTxs = derived(
+  [filteredTxs, includeTransfers],
+  ([$txs, $include]) => countable($txs, $include)
+);
+
+export const totalMonths = derived([reportTxs], ([$txs]) => {
   const months = new Set();
 
   for (const tx of $txs) {
@@ -172,15 +180,10 @@ function comparator(column, merchants, categories, tags) {
 }
 
 // Derived: summary stats for filtered set
-export const summary = derived(filteredTxs, ($txs) => {
+export const summary = derived(reportTxs, ($txs) => {
   let debits = 0,
     credits = 0;
-  for (const tx of $txs.filter((t) => {
-    return (
-      !t.description.startsWith('WEB TXFR') &&
-      !t.description.includes('TRANSFER')
-    );
-  })) {
+  for (const tx of $txs) {
     if (tx.type === 'DEBIT') debits += Math.abs(tx.amount);
     if (tx.type === 'CREDIT') credits += Math.abs(tx.amount);
   }
@@ -196,7 +199,7 @@ export async function loadAll() {
     getUploads(),
     getMerchants(),
   ]);
-  transactions.set(txs);
+  transactions.set(classify(txs));
   categories.set(cats);
   tags.set(tgs);
   uploads.set(ups);
@@ -430,7 +433,7 @@ export async function updateMerchant(id, name, color, categoryId) {
 export async function reassignMerchant(txId, merchantId) {
   await updateTransactionMerchant(txId, merchantId);
   const txs = await getTransactions();
-  transactions.set(txs);
+  transactions.set(classify(txs));
 }
 
 // Every name the selected merchants answer to → matching transaction count

@@ -2,7 +2,7 @@
   import {
     categories,
     effectiveTags,
-    filteredTxs,
+    reportTxs,
     merchants,
     directTags,
     addCategory,
@@ -87,7 +87,7 @@
           <span class="swatch" style="background:{cat.color}"></span>
           <span class="cat-name">{cat.name}</span>
           <span class="cat-spend muted"
-            >{usd(spendForCategory(cat.id, $effectiveTags, $filteredTxs))} spent</span
+            >{usd(spendForCategory(cat.id, $effectiveTags, $reportTxs))} spent</span
           >
           <button
             class="edit"

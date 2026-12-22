@@ -13,6 +13,7 @@
     reassignMerchant,
   } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
+  import { direction } from '../../lib/transfers.js';
   import BulkActions from '../ui/BulkActions.svelte';
 
   let selectedTx = null;
@@ -107,9 +108,13 @@
             <td
               class="r"
               class:debit={tx.type === 'DEBIT'}
+              class:muted={tx.type === 'TRANSFER'}
               class:credit={tx.type === 'CREDIT'}
             >
-              {tx.type === 'DEBIT' ? '−' : '+'}{usd(tx.amount)}
+              {direction(tx) === 'DEBIT' ? '−' : '+'}{usd(tx.amount)}
+              {#if tx.type === 'TRANSFER'}
+                <div class="transfer-label">transfer</div>
+              {/if}
             </td>
             <td class="r muted">{usd(tx.balance)}</td>
             <td class="merchant-cell">
@@ -360,6 +365,9 @@
   }
   .cat-btn:disabled {
     cursor: default;
+  }
+  .transfer-label {
+    font-size: 10px;
   }
   .cat-btn.on {
     background: var(--c);

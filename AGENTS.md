@@ -134,6 +134,13 @@ computed in the `effectiveTags` store in `data.js`, never copied into the `tags`
 store. Display, filtering, sorting and totals must read `effectiveTags`; tag
 editing reads `directTags`.
 
+### Transfers
+
+`src/lib/transfers.js` holds the only transfer rule. Loaded transactions have
+type `DEBIT`, `CREDIT` or `TRANSFER`; IndexedDB keeps the bank's original type.
+Charts and summaries read `reportTxs`, which leaves transfers out unless the
+user includes them. The transaction list reads `filteredTxs`.
+
 ### Reactivity contract
 
 ```

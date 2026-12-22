@@ -1,6 +1,6 @@
 <script>
   import {
-    filteredTxs,
+    reportTxs,
     merchants,
     summary,
     totalMonths,
@@ -15,7 +15,7 @@
     // Unassigned transactions have no merchant to recur under
     const merchantIds = new Set($merchants.map((m) => m.id));
     const merchantGroups = groupByMerchant(
-      $filteredTxs.filter(
+      $reportTxs.filter(
         (tx) => tx.type === 'DEBIT' && merchantIds.has(tx.merchantId)
       )
     );
@@ -90,7 +90,8 @@
     recurringList.reduce((sum, item) => sum + item.average, 0))();
 
   // Total monthly income from filtered transactions (excluding transfers)
-  $: totalIncomeMonthly = (() => $summary.credits / $totalMonths)();
+  $: totalIncomeMonthly = (() =>
+    $totalMonths ? $summary.credits / $totalMonths : 0)();
 
   function groupByMonth(transactions) {
     const monthMap = {};

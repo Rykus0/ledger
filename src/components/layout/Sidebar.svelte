@@ -5,6 +5,7 @@
     merchants,
     availableYears,
     filterYear,
+    includeTransfers,
     filterMonth,
     filterCategory,
     filterMerchant,
@@ -40,6 +41,11 @@
   </nav>
 
   <div class="filters">
+    <label class="toggle">
+      <input type="checkbox" bind:checked={$includeTransfers} />
+      Include transfers in totals
+    </label>
+
     <p class="filter-label">Year</p>
     <button
       class="chip"
@@ -187,6 +193,16 @@
     flex-wrap: wrap;
     gap: var(--s1);
     align-items: center;
+  }
+  .toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin-bottom: var(--s3);
+    font-size: 11px;
+    color: var(--ink-muted);
+    cursor: pointer;
   }
   .filter-label {
     width: 100%;
