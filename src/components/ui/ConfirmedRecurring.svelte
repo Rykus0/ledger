@@ -8,26 +8,38 @@
     drillDown,
   } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
-  import { FREQUENCIES, monthlyAmount } from '../../lib/recurring.js';
+  import {
+    FREQUENCIES,
+    monthlyAmount,
+    dueDates,
+    latestCharges,
+  } from '../../lib/recurring.js';
 
   // Saved items ignore the sidebar filters: a bill is still due when filtered out
   $: names = new Map($merchants.map((m) => [m.id, m.name]));
   $: confirmed = $recurring
     .filter((item) => item.status === 'confirmed')
     .toSorted((a, b) => monthlyAmount(b) - monthlyAmount(a));
-  $: total = confirmed.reduce((sum, item) => sum + monthlyAmount(item), 0);
-  $: lastCharges = latestCharges($transactions);
+  $: bills = confirmed.filter((item) => item.kind !== 'income');
+  $: total = bills.reduce((sum, item) => sum + monthlyAmount(item), 0);
+  $: latest = latestCharges($transactions);
 
-  function latestCharges(txs) {
-    const latest = new Map();
-    for (const tx of txs) {
-      if (tx.type === 'CREDIT') continue;
-      const known = latest.get(tx.merchantId);
-      if (!known || new Date(tx.date) > new Date(known)) {
-        latest.set(tx.merchantId, tx.date);
-      }
+  const lastCharge = (item, dates) =>
+    dates[item.kind ?? 'bill'].get(item.merchantId);
+
+  function nextDate(item, dates) {
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    const to = new Date(from.getFullYear() + 3, 0, 1);
+    const [next] = dueDates(item, lastCharge(item, dates), from, to);
+    // en-CA formats as YYYY-MM-DD, which date inputs expect
+    return next?.toLocaleDateString('en-CA') ?? '';
+  }
+
+  function setDate(item, event) {
+    if (event.target.value) {
+      saveRecurringItem({ ...item, dueDate: event.target.value });
     }
-    return latest;
   }
 
   function setAmount(item, event) {
@@ -38,7 +50,7 @@
 </script>
 
 <section>
-  <h3>Confirmed bills: {usd(total)} per month</h3>
+  <h3>Confirmed items · bills {usd(total)} per month</h3>
   {#if confirmed.length === 0}
     <p class="muted">Confirm a suggestion below to start your list.</p>
   {:else}
@@ -46,20 +58,26 @@
       <thead>
         <tr>
           <th>Merchant</th><th>Amount</th><th>Frequency</th>
-          <th>Per month</th><th>Last charge</th><th></th>
+          <th>Per month</th><th>Next date</th><th>Last seen</th><th></th>
         </tr>
       </thead>
       <tbody>
         {#each confirmed as item (item.id)}
-          {@const name = names.get(item.merchantId)}
+          {@const name = names.get(item.merchantId) ?? item.name}
           <tr>
             <td>
-              <button
-                class="link"
-                on:click={() => drillDown({ merchantId: item.merchantId })}
-              >
+              {#if item.merchantId}
+                <button
+                  class="link"
+                  on:click={() => drillDown({ merchantId: item.merchantId })}
+                >
+                  {name}
+                </button>
+              {:else}
                 {name}
-              </button>
+              {/if}
+              {#if item.kind === 'income'}<span class="muted">(income)</span
+                >{/if}
             </td>
             <td>
               <input
@@ -87,7 +105,16 @@
               </select>
             </td>
             <td>{usd(monthlyAmount(item))}</td>
-            <td class="muted">{lastCharges.get(item.merchantId) ?? '—'}</td>
+            <td>
+              <input
+                class="date"
+                type="date"
+                aria-label="Next date for {name}"
+                value={nextDate(item, latest)}
+                on:change={(event) => setDate(item, event)}
+              />
+            </td>
+            <td class="muted">{lastCharge(item, latest) ?? '—'}</td>
             <td>
               <button
                 class="action"
@@ -125,6 +152,9 @@
   }
   input {
     width: 100px;
+  }
+  input.date {
+    width: 150px;
   }
   .link {
     border: none;

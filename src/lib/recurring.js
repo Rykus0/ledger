@@ -52,3 +52,69 @@ export function guessFrequency(perMonth) {
 export function monthlyAmount({ amount, frequency }) {
   return amount * FREQUENCIES.find((f) => f.key === frequency).perMonth;
 }
+
+const STEP_DAYS = { weekly: 7, biweekly: 14 };
+const STEP_MONTHS = {
+  monthly: 1,
+  bimonthly: 2,
+  quarterly: 3,
+  semiannual: 6,
+  yearly: 12,
+};
+
+/** The date `count` intervals after `anchor`. Month ends are clamped. */
+function addSteps(anchor, frequency, count) {
+  const year = anchor.getFullYear();
+  const day = anchor.getDate();
+  if (STEP_DAYS[frequency]) {
+    return new Date(
+      year,
+      anchor.getMonth(),
+      day + STEP_DAYS[frequency] * count
+    );
+  }
+  const month = anchor.getMonth() + STEP_MONTHS[frequency] * count;
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return new Date(year, month, Math.min(day, lastDay));
+}
+
+const localDate = (iso) => new Date(`${iso}T00:00:00`);
+
+/**
+ * Expected dates for a saved item between `from` and `to`, inclusive.
+ *
+ * A date the user entered is used until a charge arrives within half an
+ * interval of it (or later); after that the latest charge takes over.
+ */
+export function dueDates(item, lastCharge, from, to) {
+  const due = item.dueDate ? localDate(item.dueDate) : null;
+  const last = lastCharge ? new Date(lastCharge) : null;
+  const halfInterval =
+    ((STEP_DAYS[item.frequency] ?? STEP_MONTHS[item.frequency] * 30) / 2) *
+    86_400_000;
+  const useDue = due && (!last || last < due - halfInterval);
+  const anchor = useDue ? due : last;
+  if (!anchor) return [];
+
+  const dates = [];
+  for (let count = useDue ? 0 : 1; ; count++) {
+    const date = addSteps(anchor, item.frequency, count);
+    if (date > to) return dates;
+    if (date >= from) dates.push(date);
+  }
+}
+
+/** Latest date per merchant, for money out and money in separately. */
+export function latestCharges(txs) {
+  const latest = { bill: new Map(), income: new Map() };
+  for (const tx of txs) {
+    const credit =
+      tx.type === 'CREDIT' || (tx.type === 'TRANSFER' && tx.credit);
+    const dates = latest[credit ? 'income' : 'bill'];
+    const known = dates.get(tx.merchantId);
+    if (!known || new Date(tx.date) > new Date(known)) {
+      dates.set(tx.merchantId, tx.date);
+    }
+  }
+  return latest;
+}

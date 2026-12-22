@@ -144,7 +144,9 @@ user includes them. The transaction list reads `filteredTxs`.
 ### Recurring items
 
 The `recurring` store (schema v6) holds what the user confirmed or dismissed:
-`{ id, merchantId, status, amount, frequency }`, one per merchant. Merging or
+`{ id, merchantId, status, amount, frequency, dueDate? }`, one per merchant.
+Hand-added items have `merchantId: null` plus `name` and `kind`
+(`bill` or `income`). Due dates are computed, not stored. Merging or
 deleting merchants must keep it consistent. Detection results are not stored.
 
 ### Reactivity contract

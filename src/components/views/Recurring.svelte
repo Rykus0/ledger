@@ -14,6 +14,8 @@
   import { usd, monthName } from '../../lib/format.js';
   import { monthlyCost, guessFrequency } from '../../lib/recurring.js';
   import ConfirmedRecurring from '../ui/ConfirmedRecurring.svelte';
+  import Upcoming from '../ui/Upcoming.svelte';
+  import AddRecurring from '../ui/AddRecurring.svelte';
 
   let tolerance = 10; // percentage
 
@@ -190,7 +192,9 @@
     </div>
   </header>
 
+  <Upcoming />
   <ConfirmedRecurring />
+  <AddRecurring />
 
   <h3>Suggestions</h3>
   {#if suggestions.length === 0}
