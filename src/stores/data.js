@@ -25,6 +25,7 @@ import {
   saveAccount as databaseSaveAccount,
   deleteAccount,
   setUploadAccount,
+  setTransferOverride,
   saveRecurring,
   deleteRecurring,
   replaceAll,
@@ -279,6 +280,11 @@ export async function loadAll() {
   filterCategory.update((selected) =>
     selected === 'uncategorized' ? selected : reselect(cats)(selected)
   );
+}
+
+export async function setTransfer(txId, override) {
+  await setTransferOverride(txId, override);
+  transactions.set(classify(await getTransactions(), get(accounts)));
 }
 
 // ── Accounts ─────────────────────────────────────────────────────────

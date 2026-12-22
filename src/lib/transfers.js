@@ -55,8 +55,11 @@ function findTransfers(txs, accounts) {
 
 export function classify(txs, accounts = []) {
   const transfers = findTransfers(txs, accounts);
+  // `transferOverride` is the user's own choice and beats the rules
   return txs.map((tx) =>
-    transfers.has(tx) ? { ...tx, type: 'TRANSFER' } : tx
+    (tx.transferOverride ?? transfers.has(tx))
+      ? { ...tx, type: 'TRANSFER' }
+      : tx
   );
 }
 

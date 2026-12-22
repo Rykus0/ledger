@@ -6,6 +6,7 @@
     categories,
     merchants,
     directTags,
+    setTransfer,
     accounts,
     effectiveTags,
     searchQuery,
@@ -173,6 +174,30 @@
                       {/each}
                     </select>
                   </div>
+
+                  <label class="muted transfer-choice">
+                    Transfer:
+                    <select
+                      value={String(tx.transferOverride ?? 'auto')}
+                      on:change={(event) => {
+                        const { value } = event.target;
+                        setTransfer(
+                          tx.id,
+                          value === 'auto' ? null : value === 'true'
+                        );
+                      }}
+                    >
+                      <option value="auto">
+                        Automatic{tx.transferOverride === undefined
+                          ? tx.type === 'TRANSFER'
+                            ? ' (is a transfer)'
+                            : ' (not a transfer)'
+                          : ''}
+                      </option>
+                      <option value="true">Transfer</option>
+                      <option value="false">Not a transfer</option>
+                    </select>
+                  </label>
 
                   <p
                     class="muted"
@@ -373,6 +398,10 @@
   }
   .cat-btn:disabled {
     cursor: default;
+  }
+  .transfer-choice {
+    display: block;
+    margin-top: var(--s4);
   }
   .transfer-label {
     font-size: 10px;

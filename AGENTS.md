@@ -138,6 +138,7 @@ editing reads `directTags`.
 
 `src/lib/transfers.js` holds the only transfer rule. Loaded transactions have
 type `DEBIT`, `CREDIT` or `TRANSFER`; IndexedDB keeps the bank's original type.
+A transaction's optional `transferOverride` (true/false) beats the rules.
 Charts and summaries read `reportTxs`, which leaves transfers out unless the
 user includes them. The transaction list reads `filteredTxs`.
 

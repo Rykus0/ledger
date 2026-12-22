@@ -394,3 +394,16 @@ export async function setUploadAccount(uploadId, accountId) {
   }
   await t.done;
 }
+
+/** `override` is true, false, or null to follow the rules again. */
+export async function setTransferOverride(txId, override) {
+  const database = await getDB();
+  const t = database.transaction('transactions', 'readwrite');
+  const record = await t.store.get(txId);
+  if (record) {
+    if (override === null) delete record.transferOverride;
+    else record.transferOverride = override;
+    await t.store.put(record);
+  }
+  await t.done;
+}
