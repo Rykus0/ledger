@@ -5,7 +5,7 @@
     sortDirection,
     categories,
     merchants,
-    tags,
+    directTags,
     effectiveTags,
     searchQuery,
     tagTx,
@@ -29,9 +29,7 @@
   }
 
   async function toggleTag(txId, catId, $tags) {
-    await (isTagged(txId, catId, $tags)
-      ? untagTx(txId, catId)
-      : tagTx(txId, catId));
+    await (isTagged(txId, catId, $tags) ? untagTx(txId) : tagTx(txId, catId));
   }
 
   // Toggle sort - updates store directly to ensure reactivity works everywhere
@@ -91,7 +89,7 @@
             {#if $sortColumn === 'merchant' && $sortDirection === 'desc'}↓{/if}</th
           >
           <th on:click={() => toggleSort('tags')}
-            >Tags {#if $sortColumn === 'tags' && $sortDirection === 'asc'}↑{/if}
+            >Category {#if $sortColumn === 'tags' && $sortDirection === 'asc'}↑{/if}
             {#if $sortColumn === 'tags' && $sortDirection === 'desc'}↓{/if}</th
           >
         </tr>
@@ -167,21 +165,24 @@
                     class="muted"
                     style="margin-top: var(--s4); margin-bottom: var(--s3)"
                   >
-                    Assign categories:
+                    Assign category:
                   </p>
                   <div class="cat-toggles">
                     {#each $categories as cat (cat.id)}
-                      {@const inherited = txMerchant?.categoryId === cat.id}
+                      {@const inherited =
+                        txMerchant?.categoryId === cat.id &&
+                        !$directTags.some((t) => t.txId === tx.id)}
                       <button
                         class="cat-btn"
-                        class:on={inherited || isTagged(tx.id, cat.id, $tags)}
+                        class:on={inherited ||
+                          isTagged(tx.id, cat.id, $directTags)}
                         disabled={inherited}
                         title={inherited
                           ? `Set by merchant ${txMerchant.name}`
                           : undefined}
                         style="--c:{cat.color}"
                         on:click|stopPropagation={() =>
-                          toggleTag(tx.id, cat.id, $tags)}
+                          toggleTag(tx.id, cat.id, $directTags)}
                       >
                         {cat.name}{inherited ? ' (from merchant)' : ''}
                       </button>

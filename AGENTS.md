@@ -128,10 +128,11 @@ version bump requires a migration in `database.js`.
 
 ### Merchant categories
 
-A merchant record may carry one `categoryId`. Its transactions inherit that
-category through the `effectiveTags` store in `data.js`; nothing is copied into
-the `tags` store. Display, filtering, sorting and totals must read
-`effectiveTags`. Only tag editing reads `tags` (direct tags).
+A transaction has at most one category. A category set on the transaction
+takes precedence over its merchant's `categoryId`. Inherited categories are
+computed in the `effectiveTags` store in `data.js`, never copied into the `tags`
+store. Display, filtering, sorting and totals must read `effectiveTags`; tag
+editing reads `directTags`.
 
 ### Reactivity contract
 

@@ -28,22 +28,30 @@ export const merchants = writable([]);
 export const tags = writable([]); // [{ id, txId, categoryId }]
 export const uploads = writable([]);
 
-// Direct tags plus the category each transaction inherits from its merchant.
-// Computed, never stored, so it follows merchant edits, reassignments, imports
-// and merges. Read this for display and totals; `tags` holds direct tags only.
+// One direct category per transaction. Older data may hold several rows for one
+// transaction; the most recently added (highest id) wins.
+export const directTags = derived(tags, ($tags) => [
+  ...new Map(
+    $tags.toSorted((a, b) => a.id - b.id).map((t) => [t.txId, t])
+  ).values(),
+]);
+
+// The category that applies to each transaction: its own, otherwise its
+// merchant's. Inherited ones are computed, never stored. Read this for display,
+// filtering and totals.
 export const effectiveTags = derived(
-  [tags, transactions, merchants],
-  ([$tags, $txs, $merchants]) => {
+  [directTags, transactions, merchants],
+  ([$direct, $txs, $merchants]) => {
     const categoryOf = new Map($merchants.map((m) => [m.id, m.categoryId]));
-    const direct = new Set($tags.map((t) => `${t.txId}:${t.categoryId}`));
+    const assigned = new Set($direct.map((t) => t.txId));
     const inherited = [];
     for (const tx of $txs) {
       const categoryId = categoryOf.get(tx.merchantId);
-      if (categoryId && !direct.has(`${tx.id}:${categoryId}`)) {
+      if (categoryId && !assigned.has(tx.id)) {
         inherited.push({ txId: tx.id, categoryId });
       }
     }
-    return [...$tags, ...inherited];
+    return [...$direct, ...inherited];
   }
 );
 
@@ -371,8 +379,8 @@ export async function tagTx(txId, categoryId) {
   tags.set(all);
 }
 
-export async function untagTx(txId, categoryId) {
-  await databaseUntag(txId, categoryId);
+export async function untagTx(txId) {
+  await databaseUntag(txId);
   const all = await getAllTags();
   tags.set(all);
 }

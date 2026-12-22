@@ -147,23 +147,24 @@ export async function getAllTags() {
   return database.getAll('tags');
 }
 
-export async function tagTransaction(txId, categoryId) {
+// A transaction has at most one direct category, so these clear every row for it
+// (including extras saved before that rule) in a single transaction
+async function replaceTags(txId, categoryId) {
   const database = await getDB();
-  const ex = await database.getFromIndex('tags', 'by_tx_cat', [
-    txId,
-    categoryId,
-  ]);
-  if (ex) return ex.id;
-  return database.add('tags', { txId, categoryId });
+  const t = database.transaction('tags', 'readwrite');
+  for (const key of await t.store.index('by_tx').getAllKeys(txId)) {
+    await t.store.delete(key);
+  }
+  if (categoryId !== null) await t.store.add({ txId, categoryId });
+  await t.done;
 }
 
-export async function untagTransaction(txId, categoryId) {
-  const database = await getDB();
-  const ex = await database.getFromIndex('tags', 'by_tx_cat', [
-    txId,
-    categoryId,
-  ]);
-  if (ex) await database.delete('tags', ex.id);
+export async function tagTransaction(txId, categoryId) {
+  await replaceTags(txId, categoryId);
+}
+
+export async function untagTransaction(txId) {
+  await replaceTags(txId, null);
 }
 
 export async function logUpload(fileName, rowCount) {

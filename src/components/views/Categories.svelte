@@ -4,7 +4,7 @@
     effectiveTags,
     filteredTxs,
     merchants,
-    tags,
+    directTags,
     addCategory,
     removeCategory,
     updateCategory,
@@ -34,7 +34,9 @@
   }
 
   async function confirmRemove(category) {
-    const tagged = $tags.filter((t) => t.categoryId === category.id).length;
+    const tagged = $directTags.filter(
+      (t) => t.categoryId === category.id
+    ).length;
     const linked = $merchants.filter(
       (m) => m.categoryId === category.id
     ).length;
