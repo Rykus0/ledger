@@ -4,8 +4,11 @@
     merchants,
     summary,
     totalMonths,
+    filterYear,
+    filterMonth,
   } from '../../stores/data.js';
   import { usd, monthName } from '../../lib/format.js';
+  import { monthlyCost } from '../../lib/recurring.js';
 
   let tolerance = 10; // percentage
 
@@ -72,6 +75,7 @@
         merchantId: merchantId,
         merchant: merchant.name,
         average: avgAmount,
+        monthly: monthlyCost(withinTolerance, $filterYear, $filterMonth),
         total,
         min: minAmount,
         max: maxAmount,
@@ -87,7 +91,7 @@
   })();
 
   $: recurringTotalMonthly = (() =>
-    recurringList.reduce((sum, item) => sum + item.average, 0))();
+    recurringList.reduce((sum, item) => sum + item.monthly, 0))();
 
   // Total monthly income from filtered transactions (excluding transfers)
   $: totalIncomeMonthly = (() =>
@@ -175,13 +179,15 @@
       <thead>
         <tr>
           <th>Merchant</th>
-          <th class="amount">Average</th>
+          <th class="amount">Per charge</th>
+          <th class="amount">Per month</th>
           <th class="amount">Range</th>
           <th class="amount">Total</th>
           <th class="count">Count</th>
           <th>Last Occurrence</th>
         </tr>
         <tr>
+          <td></td>
           <td></td>
           <td class="amount">
             {usd(recurringTotalMonthly)}
@@ -197,6 +203,7 @@
           <tr id={item.merchantId}>
             <td class="merchant">{item.merchant}</td>
             <td class="amount">{usd(item.average)}</td>
+            <td class="amount">{usd(item.monthly)}</td>
             <td class="amount">
               {usd(item.min)}–{usd(item.max)}
             </td>
