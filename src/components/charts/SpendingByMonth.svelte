@@ -2,6 +2,7 @@
   import { onMount, onDestroy } from 'svelte';
   import Chart from 'chart.js/auto';
   import { MONTHS } from '../../lib/format.js';
+  import { drillDown } from '../../stores/data.js';
 
   export let txs = [];
 
@@ -53,6 +54,13 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        onClick: (event, [element]) => {
+          if (element) drillDown({ month: element.index + 1 });
+        },
+        onHover: (event, elements) => {
+          event.native.target.style.cursor =
+            elements.length > 0 ? 'pointer' : 'default';
+        },
         plugins: {
           legend: { labels: { font: { family: 'DM Mono', size: 11 } } },
         },

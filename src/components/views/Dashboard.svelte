@@ -6,7 +6,7 @@
     effectiveTags,
     summary,
   } from '../../stores/data.js';
-  import { spendForMerchant } from '../../stores/data.js';
+  import { spendForMerchant, drillDown } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
   import SpendingByMonth from '../charts/SpendingByMonth.svelte';
   import SpendingByCategory from '../charts/SpendingByCategory.svelte';
@@ -83,11 +83,11 @@
           {#each topMerchants as merchant (merchant.id)}
             <tr
               class="clickable"
-              on:click={() => {
-                // Could filter to merchant here
-              }}
+              on:click={() => drillDown({ merchantId: merchant.id })}
             >
-              <td class="desc">{merchant.name}</td>
+              <td class="desc">
+                <button class="link">{merchant.name}</button>
+              </td>
               <td class="r debit">{usd(merchant.spend)}</td>
             </tr>
           {/each}
@@ -155,6 +155,21 @@
     flex: 2;
   }
 
+  .link {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
+  .clickable {
+    cursor: pointer;
+  }
   table {
     width: 100%;
     border-collapse: collapse;

@@ -5,6 +5,8 @@
     transactions,
     categories,
     includeTransfers,
+    clearFilters,
+    drillDown,
   } from '../../stores/data.js';
   import {
     addMerchant,
@@ -108,6 +110,12 @@
 
   function handleKeyDown(event) {
     if (event.key === 'Enter') handleAdd();
+  }
+
+  // Spend on this page covers all history, so drop filters to match it
+  function showTransactions(merchantId) {
+    clearFilters();
+    drillDown({ merchantId });
   }
 
   function startEdit(merchant) {
@@ -283,7 +291,15 @@
                 style="background-color: {merchant.color}"
               />
               <div class="info">
-                <div class="name">{merchant.name}</div>
+                <div class="name">
+                  <button
+                    class="link"
+                    title="Show transactions"
+                    on:click={() => showTransactions(merchant.id)}
+                  >
+                    {merchant.name}
+                  </button>
+                </div>
                 {#if categoryNames.has(merchant.categoryId)}
                   <div class="category">
                     {categoryNames.get(merchant.categoryId)}
@@ -465,6 +481,19 @@
   .filter-count {
     margin-bottom: var(--s3);
     font-size: 0.875rem;
+  }
+
+  .link {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .link:hover {
+    text-decoration: underline;
   }
 
   .spend {

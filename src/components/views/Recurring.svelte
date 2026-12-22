@@ -6,6 +6,7 @@
     totalMonths,
     filterYear,
     filterMonth,
+    drillDown,
   } from '../../stores/data.js';
   import { usd, monthName } from '../../lib/format.js';
   import { monthlyCost } from '../../lib/recurring.js';
@@ -201,7 +202,15 @@
       <tbody>
         {#each recurringList as item (item.merchantId)}
           <tr id={item.merchantId}>
-            <td class="merchant">{item.merchant}</td>
+            <td class="merchant">
+              <button
+                class="link"
+                on:click={() =>
+                  drillDown({ merchantId: Number(item.merchantId) })}
+              >
+                {item.merchant}
+              </button>
+            </td>
             <td class="amount">{usd(item.average)}</td>
             <td class="amount">{usd(item.monthly)}</td>
             <td class="amount">
@@ -230,6 +239,18 @@
     gap: var(--s5);
   }
 
+  .link {
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
   h2 {
     color: var(--ink);
     font-family: var(--font-display);

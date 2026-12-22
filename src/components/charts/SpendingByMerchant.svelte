@@ -1,12 +1,14 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
   import Chart from 'chart.js/auto';
+  import { drillDown } from '../../stores/data.js';
 
   export let merchants = [];
   export let transactions = [];
 
   let canvas;
   let chart = null;
+  let ids = []; // merchant id behind each segment
 
   // Inputs are arguments so Svelte re-runs this when either changes
   $: if (chart) update(merchants, transactions);
@@ -23,6 +25,7 @@
       .filter((m) => spending[m.id] > 0)
       .toSorted((a, b) => spending[b.id] - spending[a.id]);
     return {
+      ids: ranked.map((m) => m.id),
       labels: ranked.map((m) => m.name),
       data: ranked.map((m) => spending[m.id]),
       colors: ranked.map((m) => m.color),
@@ -31,6 +34,7 @@
 
   function update(merchants, transactions) {
     const d = buildData(merchants, transactions);
+    ids = d.ids;
     chart.data.labels = d.labels;
     chart.data.datasets[0].data = d.data;
     chart.data.datasets[0].backgroundColor = d.colors;
@@ -40,7 +44,9 @@
   onMount(() => {
     if (!canvas) return;
 
-    const { labels, data, colors } = buildData(merchants, transactions);
+    const d = buildData(merchants, transactions);
+    const { labels, data, colors } = d;
+    ids = d.ids;
 
     chart = new Chart(canvas, {
       type: 'doughnut',
@@ -58,6 +64,13 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        onClick: (event, [element]) => {
+          if (element) drillDown({ merchantId: ids[element.index] });
+        },
+        onHover: (event, elements) => {
+          event.native.target.style.cursor =
+            elements.length > 0 ? 'pointer' : 'default';
+        },
         plugins: {
           legend: {
             position: 'bottom',

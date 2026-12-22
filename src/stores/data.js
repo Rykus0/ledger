@@ -24,6 +24,7 @@ import {
 } from '../lib/database.js';
 import { classify, countable } from '../lib/transfers.js';
 import { serializeBackup } from '../lib/backup.js';
+import { navigate } from './nav.js';
 import { extractMerchant } from '../lib/parse.js';
 
 export const transactions = writable([]); // Initialize with empty array to ensure iterability
@@ -134,6 +135,17 @@ export function clearFilters() {
   filterCategory.set(null);
   filterMerchant.set(null);
   searchQuery.set('');
+}
+
+const byId = (store, id) => get(store).find((r) => r.id === id) ?? null;
+
+// Show the transactions behind a merchant or chart segment, on top of any
+// filters already set
+export function drillDown({ merchantId, categoryId, month }) {
+  if (merchantId) filterMerchant.set(byId(merchants, merchantId));
+  if (categoryId) filterCategory.set(byId(categories, categoryId));
+  if (month) filterMonth.set([month]);
+  navigate('transactions');
 }
 
 // Charts and summaries read this; the transaction list reads filteredTxs

@@ -1,6 +1,7 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
   import Chart from 'chart.js/auto';
+  import { drillDown } from '../../stores/data.js';
 
   export let txs = [];
   export let cats = [];
@@ -8,6 +9,7 @@
 
   let canvas;
   let chart;
+  let ids = []; // category id behind each segment
   let empty = false;
 
   // Inputs are arguments so Svelte re-runs this when any of them changes
@@ -22,6 +24,7 @@
     }
     const labeled = cats.filter((c) => totals[c.id]);
     return {
+      ids: labeled.map((c) => c.id),
       labels: labeled.map((c) => c.name),
       data: labeled.map((c) => totals[c.id]),
       colors: labeled.map((c) => c.color),
@@ -31,6 +34,7 @@
   function update(txs, cats, tags) {
     const d = buildData(txs, cats, tags);
     empty = d.data.length === 0;
+    ids = d.ids;
     chart.data.labels = d.labels;
     chart.data.datasets[0].data = d.data;
     chart.data.datasets[0].backgroundColor = d.colors;
@@ -40,6 +44,7 @@
   onMount(() => {
     const d = buildData(txs, cats, tags);
     empty = d.data.length === 0;
+    ids = d.ids;
     chart = new Chart(canvas, {
       type: 'doughnut',
       data: {
@@ -56,6 +61,13 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        onClick: (event, [element]) => {
+          if (element) drillDown({ categoryId: ids[element.index] });
+        },
+        onHover: (event, elements) => {
+          event.native.target.style.cursor =
+            elements.length > 0 ? 'pointer' : 'default';
+        },
         plugins: {
           legend: {
             position: 'bottom',
