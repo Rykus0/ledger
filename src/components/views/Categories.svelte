@@ -10,6 +10,7 @@
     updateCategory,
   } from '../../stores/data.js';
   import { usd, generateRandomColor } from '../../lib/format.js';
+  import SpendingByCategory from '../charts/SpendingByCategory.svelte';
 
   let name = '';
   let color = generateRandomColor();
@@ -66,44 +67,56 @@
     <button type="submit" class="btn-primary">Add</button>
   </form>
 
-  <div class="cat-list">
-    {#each $categories as cat (cat.id)}
-      {#if editingId === cat.id}
-        <div class="cat-row edit-mode">
-          <input
-            bind:value={name}
-            placeholder="Category name..."
-            class="name-input"
-          />
-          <label class="color-wrap">
-            <input type="color" bind:value={color} />
-            <span class="muted">Color</span>
-          </label>
-          <button class="btn-primary" on:click={saveCategory}>Save</button>
-          <button class="btn-secondary" on:click={cancelEdit}>Cancel</button>
-        </div>
+  <div class="layout">
+    <div class="chart">
+      <h3>By Category</h3>
+      <SpendingByCategory
+        txs={$reportTxs}
+        cats={$categories}
+        tags={$effectiveTags}
+      />
+    </div>
+
+    <div class="cat-list">
+      {#each $categories as cat (cat.id)}
+        {#if editingId === cat.id}
+          <div class="cat-row edit-mode">
+            <input
+              bind:value={name}
+              placeholder="Category name..."
+              class="name-input"
+            />
+            <label class="color-wrap">
+              <input type="color" bind:value={color} />
+              <span class="muted">Color</span>
+            </label>
+            <button class="btn-primary" on:click={saveCategory}>Save</button>
+            <button class="btn-secondary" on:click={cancelEdit}>Cancel</button>
+          </div>
+        {:else}
+          <div class="cat-row">
+            <span class="swatch" style="background:{cat.color}"></span>
+            <span class="cat-name">{cat.name}</span>
+            <span class="cat-spend muted"
+              >{usd(spendForCategory(cat.id, $effectiveTags, $reportTxs))} spent</span
+            >
+            <button
+              class="edit"
+              on:click={() => {
+                editingId = cat.id;
+                name = cat.name;
+                color = cat.color;
+              }}>Edit</button
+            >
+            <button class="del" on:click={() => confirmRemove(cat)}
+              >Remove</button
+            >
+          </div>
+        {/if}
       {:else}
-        <div class="cat-row">
-          <span class="swatch" style="background:{cat.color}"></span>
-          <span class="cat-name">{cat.name}</span>
-          <span class="cat-spend muted"
-            >{usd(spendForCategory(cat.id, $effectiveTags, $reportTxs))} spent</span
-          >
-          <button
-            class="edit"
-            on:click={() => {
-              editingId = cat.id;
-              name = cat.name;
-              color = cat.color;
-            }}>Edit</button
-          >
-          <button class="del" on:click={() => confirmRemove(cat)}>Remove</button
-          >
-        </div>
-      {/if}
-    {:else}
-      <p class="muted empty">No categories yet. Create one above.</p>
-    {/each}
+        <p class="muted empty">No categories yet. Create one above.</p>
+      {/each}
+    </div>
   </div>
 </div>
 
@@ -112,8 +125,36 @@
     display: flex;
     flex-direction: column;
     gap: var(--s5);
-    max-width: 600px;
+    max-width: 1200px;
   }
+  .chart {
+    margin-bottom: var(--s5);
+  }
+
+  /* Chart sits above the list until there is room for it alongside */
+  @media (min-width: 1200px) {
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--s5);
+      align-items: start;
+    }
+
+    .cat-list {
+      grid-area: 1 / 1;
+    }
+
+    .chart {
+      grid-area: 1 / 2;
+      position: sticky;
+      top: 0;
+    }
+  }
+
+  .cat-row.edit-mode {
+    flex-wrap: wrap;
+  }
+
   h2 {
     font-size: 2rem;
   }
