@@ -22,6 +22,7 @@
     { id: 'merchants', label: 'Merchants' },
     { id: 'uploads', label: 'Data / Uploads' },
     { id: 'recurring', label: 'Recurring' },
+    { id: 'compare', label: 'Compare' },
   ];
 
   const months = MONTHS.slice(1).map((name, index) => ({

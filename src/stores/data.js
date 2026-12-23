@@ -94,26 +94,19 @@ export const sortColumn = writable('date'); // 'date' | 'description' | ...
 export const sortDirection = writable('asc'); // 'asc' | 'desc'
 
 // Derived: transactions after filters
-export const filteredTxs = derived(
+// Every filter except year and month, for views that pick their own dates
+export const undatedTxs = derived(
   [
     transactions,
-    filterYear,
-    filterMonth,
     filterCategory,
     filterMerchant,
     effectiveTags,
     searchQuery,
     filterAccounts,
   ],
-  ([$txs, $year, $month, $category, $merchant, $tags, $q, $accounts]) => {
+  ([$txs, $category, $merchant, $tags, $q, $accounts]) => {
     const q = $q.toLowerCase();
     return $txs.filter((tx) => {
-      // Year filter - AND logic: if array is not empty, tx.year must match ALL selected years
-      if ($year.length > 0 && !$year.includes(tx.year)) return false;
-
-      // Month filter - AND logic: if array is not empty, tx.month must match ALL selected months
-      if ($month.length > 0 && !$month.includes(tx.month)) return false;
-
       // Category filter
       if ($category === 'uncategorized') {
         if (!isUncategorized(tx.id, $tags)) return false;
@@ -132,6 +125,16 @@ export const filteredTxs = derived(
       return true;
     });
   }
+);
+
+export const filteredTxs = derived(
+  [undatedTxs, filterYear, filterMonth],
+  ([$txs, $year, $month]) =>
+    $txs.filter(
+      (tx) =>
+        ($year.length === 0 || $year.includes(tx.year)) &&
+        ($month.length === 0 || $month.includes(tx.month))
+    )
 );
 
 export const hasActiveFilters = derived(
@@ -191,6 +194,7 @@ export const totalMonths = derived([reportTxs], ([$txs]) => {
 });
 
 // Derived: transactions after filters AND sorting
+
 export const sortedTxs = derived(
   [
     filteredTxs,

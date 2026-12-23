@@ -12,6 +12,7 @@
   import Merchants from './components/views/Merchants.svelte';
   import Uploads from './components/views/Uploads.svelte';
   import Recurring from './components/views/Recurring.svelte';
+  import Compare from './components/views/Compare.svelte';
 
   onMount(() => loadAll());
 </script>
@@ -33,6 +34,8 @@
       <Uploads />
     {:else if $view === 'recurring'}
       <Recurring />
+    {:else if $view === 'compare'}
+      <Compare />
     {/if}
   </main>
 </div>
