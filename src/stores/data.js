@@ -32,7 +32,7 @@ import {
 } from '../lib/database.js';
 import { classify, countable } from '../lib/transfers.js';
 import { serializeBackup } from '../lib/backup.js';
-import { navigate } from './nav.js';
+import { navigate, saveState, restored } from './nav.js';
 import { extractMerchant } from '../lib/parse.js';
 
 export const transactions = writable([]); // Initialize with empty array to ensure iterability
@@ -166,13 +166,41 @@ export function clearFilters() {
 
 const byId = (store, id) => get(store).find((r) => r.id === id) ?? null;
 
+const snapshotFilters = () => {
+  const category = get(filterCategory);
+  return {
+    year: get(filterYear),
+    month: get(filterMonth),
+    category: category === 'uncategorized' ? category : (category?.id ?? null),
+    merchant: get(filterMerchant)?.id ?? null,
+    query: get(searchQuery),
+    accounts: get(filterAccounts),
+  };
+};
+
+// Back and forward across a drill-down restore the filters each side had
+restored.subscribe((saved) => {
+  if (!saved) return;
+  filterYear.set(saved.year);
+  filterMonth.set(saved.month);
+  filterCategory.set(
+    saved.category === 'uncategorized'
+      ? saved.category
+      : byId(categories, saved.category)
+  );
+  filterMerchant.set(byId(merchants, saved.merchant));
+  searchQuery.set(saved.query);
+  filterAccounts.set(saved.accounts);
+});
+
 // Show the transactions behind a merchant or chart segment, on top of any
 // filters already set
 export function drillDown({ merchantId, categoryId, month }) {
+  saveState(snapshotFilters());
   if (merchantId) filterMerchant.set(byId(merchants, merchantId));
   if (categoryId) filterCategory.set(byId(categories, categoryId));
   if (month) filterMonth.set([month]);
-  navigate('transactions');
+  navigate('transactions', snapshotFilters());
 }
 
 // Charts and summaries read this; the transaction list reads filteredTxs

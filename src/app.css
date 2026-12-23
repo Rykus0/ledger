@@ -87,6 +87,18 @@ h4 {
 .muted {
   color: var(--ink-muted);
 }
+/* A sign must never wrap away from its amount */
+.debit:not(p),
+.credit:not(p),
+td.r,
+td.amount,
+.spend,
+.cat-spend,
+.kpi-val,
+.summary strong,
+.totals strong {
+  white-space: nowrap;
+}
 .faint {
   color: var(--ink-faint);
 }

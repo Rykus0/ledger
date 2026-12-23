@@ -96,7 +96,7 @@
       {#each headers as header (header)}
         <tr>
           <td>{header || '(unnamed column)'}</td>
-          <td class="muted sample">{sample(header)}</td>
+          <td class="muted sample" title={sample(header)}>{sample(header)}</td>
           <td>
             <select
               bind:value={mapping[header]}

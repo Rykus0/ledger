@@ -111,8 +111,11 @@
             on:click={() => (selectedTx = selectedTx === tx.id ? null : tx.id)}
           >
             <td class="date muted">{tx.date}</td>
-            <td class="desc">
-              {tx.description}
+            <td class="desc" title={tx.description}>
+              <!-- The click reaches the row, which opens the full text -->
+              <button class="desc-toggle" aria-expanded={selectedTx === tx.id}>
+                {tx.description}
+              </button>
               {#if $accounts.length > 1}
                 <div class="muted">
                   {$accounts.find((a) => a.id === tx.accountId)?.name}
@@ -160,6 +163,8 @@
             <tr class="detail-row">
               <td colspan="7">
                 <div class="detail">
+                  <p class="full-desc">{tx.description}</p>
+
                   <p class="muted" style="margin-bottom: var(--s3)">
                     Assign merchant:
                   </p>
@@ -322,6 +327,26 @@
   .date {
     width: 90px;
     font-size: 11px;
+  }
+  .desc-toggle {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border: none;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .full-desc {
+    /* The row can be wider than the window, so wrap to what's visible */
+    max-width: min(50ch, calc(100vw - 340px));
+    overflow-wrap: anywhere;
+    margin-bottom: var(--s3);
   }
   .desc {
     max-width: 380px;

@@ -4,7 +4,12 @@
 
 export function isTransfer(tx) {
   // Banks abbreviate "transfer" as XFER or TXFR, e.g. "WEB XFER TO SAV"
-  return /TRANSFER|\bT?XFER\b|\bTXFR\b/i.test(tx.description ?? '');
+  const description = tx.description ?? '';
+  // SoFi names only the other account: "To Account • 2171"
+  return (
+    /TRANSFER|\bT?XFER\b|\bTXFR\b/i.test(description) ||
+    /^\s*(to|from) account\W*\d{4}\b/i.test(description)
+  );
 }
 
 const MATCH_DAYS = 5;

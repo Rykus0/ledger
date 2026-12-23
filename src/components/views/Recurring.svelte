@@ -236,7 +236,7 @@
       <tbody>
         {#each suggestions as item (item.merchantId)}
           <tr id={item.merchantId}>
-            <td class="merchant">
+            <td class="merchant" title={item.merchant}>
               <button
                 class="link"
                 on:click={() =>

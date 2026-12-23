@@ -85,7 +85,7 @@
               class="clickable"
               on:click={() => drillDown({ merchantId: merchant.id })}
             >
-              <td class="desc">
+              <td class="desc" title={merchant.name}>
                 <button class="link">{merchant.name}</button>
               </td>
               <td class="r debit">{usd(merchant.spend)}</td>

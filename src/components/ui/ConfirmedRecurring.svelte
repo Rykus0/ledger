@@ -107,7 +107,7 @@
                 {/each}
               </select>
             </td>
-            <td>{usd(monthlyAmount(item))}</td>
+            <td class="amount">{usd(monthlyAmount(item))}</td>
             <td>
               <input
                 class="date"
