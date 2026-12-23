@@ -4,6 +4,8 @@ A local personal finance dashboard. Runs entirely in the browser — no server, 
 
 ## Quick start
 
+Requires Node.js 20.19+ or 22.12+.
+
 ```bash
 pnpm install
 pnpm dev          # opens http://localhost:5173
