@@ -1,12 +1,11 @@
 <script>
-  import { countable } from '../../lib/transfers.js';
   import {
     merchants,
     transactions,
     categories,
-    includeTransfers,
-    filterAccounts,
-    clearFilters,
+    filteredTxs,
+    reportTxs,
+    hasActiveFilters,
     drillDown,
   } from '../../stores/data.js';
   import {
@@ -19,16 +18,13 @@
   } from '../../stores/data.js';
   import { usd, generateRandomColor } from '../../lib/format.js';
   import Button from '../ui/Button.svelte';
+  import SpendingByMerchant from '../charts/SpendingByMerchant.svelte';
 
   let newName = '';
   let newColor = generateRandomColor();
   let editingId = null;
   let editName = '';
   let editColor = '';
-  $: countedTxs = countable($transactions, $includeTransfers).filter(
-    (tx) =>
-      $filterAccounts.length === 0 || $filterAccounts.includes(tx.accountId)
-  );
   let newCategoryId = null;
   let editCategoryId = null;
 
@@ -39,14 +35,17 @@
 
   let filterText = '';
   $: needle = filterText.trim().toLowerCase();
-  // Matches the current name or a statement name. The row being edited stays put.
+  // With sidebar filters on, list only merchants that have matching transactions
+  $: matchingIds = new Set($filteredTxs.map((tx) => tx.merchantId));
+  // Text matches the current or a statement name. The edited row stays put.
   $: visibleMerchants = $merchants
     .filter(
       (m) =>
         m.id === editingId ||
-        [m.name, m.originalName, ...(m.aliases ?? [])].some((name) =>
-          name?.toLowerCase().includes(needle)
-        )
+        ((!$hasActiveFilters || matchingIds.has(m.id)) &&
+          [m.name, m.originalName, ...(m.aliases ?? [])].some((name) =>
+            name?.toLowerCase().includes(needle)
+          ))
     )
     .toSorted((a, b) => a.name.localeCompare(b.name));
 
@@ -114,12 +113,6 @@
 
   function handleKeyDown(event) {
     if (event.key === 'Enter') handleAdd();
-  }
-
-  // Spend on this page covers all history, so drop filters to match it
-  function showTransactions(merchantId) {
-    clearFilters();
-    drillDown({ merchantId });
   }
 
   function startEdit(merchant) {
@@ -236,101 +229,112 @@
       manually.
     </p>
   {:else}
-    <input
-      type="search"
-      class="filter"
-      placeholder="Filter merchants…"
-      aria-label="Filter merchants"
-      bind:value={filterText}
-      on:keydown={(event) => {
-        if (event.key === 'Escape') filterText = '';
-      }}
-    />
-    {#if needle}
-      <p class="muted filter-count" role="status">
-        {visibleMerchants.length} of {$merchants.length} merchants
-      </p>
-    {/if}
-    <div class="list">
-      {#each visibleMerchants as merchant (merchant.id)}
-        <div class="item">
-          {#if editingId === merchant.id}
-            <!-- Edit mode -->
-            <div class="edit-row">
-              <input
-                type="text"
-                value={editName}
-                on:input={(event) => (editName = event.target.value)}
-                on:keydown={(event) => {
-                  if (event.key === 'Enter') handleSave();
-                  if (event.key === 'Escape') cancelEdit();
-                }}
-              />
-              <select
-                bind:value={editCategoryId}
-                aria-label="Merchant category"
-              >
-                <option value={null}>No category</option>
-                {#each sortedCategories as category (category.id)}
-                  <option value={category.id}>{category.name}</option>
-                {/each}
-              </select>
-              <input type="color" bind:value={editColor} />
-              <Button prominence="primary" on:click={handleSave}>Save</Button>
-              <Button prominence="secondary" on:click={cancelEdit}
-                >Cancel</Button
-              >
-            </div>
-          {:else}
-            <!-- Display mode -->
-            <div class="display-row">
-              <input
-                type="checkbox"
-                aria-label="Select {merchant.name} for merging"
-                checked={checkedIds.includes(merchant.id)}
-                on:change={() => toggleChecked(merchant.id)}
-              />
-              <div
-                class="color-badge"
-                style="background-color: {merchant.color}"
-              />
-              <div class="info">
-                <div class="name">
-                  <button
-                    class="link"
-                    title="Show transactions"
-                    on:click={() => showTransactions(merchant.id)}
+    <div class="layout">
+      <div class="chart">
+        <h3>By Merchant</h3>
+        <SpendingByMerchant merchants={$merchants} transactions={$reportTxs} />
+      </div>
+
+      <div class="list-column">
+        <input
+          type="search"
+          class="filter"
+          placeholder="Filter merchants…"
+          aria-label="Filter merchants"
+          bind:value={filterText}
+          on:keydown={(event) => {
+            if (event.key === 'Escape') filterText = '';
+          }}
+        />
+        {#if needle || $hasActiveFilters}
+          <p class="muted filter-count" role="status">
+            {visibleMerchants.length} of {$merchants.length} merchants
+          </p>
+        {/if}
+        <div class="list">
+          {#each visibleMerchants as merchant (merchant.id)}
+            <div class="item">
+              {#if editingId === merchant.id}
+                <!-- Edit mode -->
+                <div class="edit-row">
+                  <input
+                    type="text"
+                    value={editName}
+                    on:input={(event) => (editName = event.target.value)}
+                    on:keydown={(event) => {
+                      if (event.key === 'Enter') handleSave();
+                      if (event.key === 'Escape') cancelEdit();
+                    }}
+                  />
+                  <select
+                    bind:value={editCategoryId}
+                    aria-label="Merchant category"
                   >
-                    {merchant.name}
-                  </button>
+                    <option value={null}>No category</option>
+                    {#each sortedCategories as category (category.id)}
+                      <option value={category.id}>{category.name}</option>
+                    {/each}
+                  </select>
+                  <input type="color" bind:value={editColor} />
+                  <Button prominence="primary" on:click={handleSave}
+                    >Save</Button
+                  >
+                  <Button prominence="secondary" on:click={cancelEdit}
+                    >Cancel</Button
+                  >
                 </div>
-                {#if categoryNames.has(merchant.categoryId)}
-                  <div class="category">
-                    {categoryNames.get(merchant.categoryId)}
+              {:else}
+                <!-- Display mode -->
+                <div class="display-row">
+                  <input
+                    type="checkbox"
+                    aria-label="Select {merchant.name} for merging"
+                    checked={checkedIds.includes(merchant.id)}
+                    on:change={() => toggleChecked(merchant.id)}
+                  />
+                  <div
+                    class="color-badge"
+                    style="background-color: {merchant.color}"
+                  />
+                  <div class="info">
+                    <div class="name">
+                      <button
+                        class="link"
+                        title="Show transactions"
+                        on:click={() => drillDown({ merchantId: merchant.id })}
+                      >
+                        {merchant.name}
+                      </button>
+                    </div>
+                    {#if categoryNames.has(merchant.categoryId)}
+                      <div class="category">
+                        {categoryNames.get(merchant.categoryId)}
+                      </div>
+                    {/if}
+                    <div class="spend">
+                      {usd(spendForMerchant(merchant.id, $reportTxs))}
+                    </div>
                   </div>
-                {/if}
-                <div class="spend">
-                  {usd(spendForMerchant(merchant.id, countedTxs))}
+                  <div class="actions">
+                    <Button
+                      prominence="secondary"
+                      on:click={() => startEdit(merchant)}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      prominence="urgent"
+                      on:click={() => handleDelete(merchant.id)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
                 </div>
-              </div>
-              <div class="actions">
-                <Button
-                  prominence="secondary"
-                  on:click={() => startEdit(merchant)}
-                >
-                  Edit
-                </Button>
-                <Button
-                  prominence="urgent"
-                  on:click={() => handleDelete(merchant.id)}
-                >
-                  Delete
-                </Button>
-              </div>
+              {/if}
             </div>
-          {/if}
+          {/each}
         </div>
-      {/each}
+      </div>
     </div>
   {/if}
 </div>
@@ -338,7 +342,7 @@
 <style>
   .container {
     padding: var(--s5);
-    max-width: 600px;
+    max-width: 1200px;
     margin: 0 auto;
   }
 
@@ -500,6 +504,30 @@
     text-decoration: underline;
   }
 
+  .chart {
+    margin-bottom: var(--s5);
+  }
+
+  /* Chart sits above the list until there is room for it alongside */
+  @media (min-width: 1200px) {
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--s5);
+      align-items: start;
+    }
+
+    .list-column {
+      grid-area: 1 / 1;
+    }
+
+    .chart {
+      grid-area: 1 / 2;
+      position: sticky;
+      top: 0;
+    }
+  }
+
   .spend {
     font-family: var(--font-mono);
     color: var(--ink-muted);
@@ -536,6 +564,7 @@
   }
 
   .edit-row {
+    flex-wrap: wrap;
     display: flex;
     gap: var(--s3);
     padding: var(--s4);

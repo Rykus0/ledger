@@ -6,6 +6,9 @@
   export let merchants = [];
   export let transactions = [];
 
+  // Past this the legend crowds out the chart; tooltips still name each segment
+  const MAX_LEGEND = 15;
+
   let canvas;
   let chart = null;
   let ids = []; // merchant id behind each segment
@@ -36,6 +39,7 @@
     const d = buildData(merchants, transactions);
     ids = d.ids;
     chart.data.labels = d.labels;
+    chart.options.plugins.legend.display = d.labels.length <= MAX_LEGEND;
     chart.data.datasets[0].data = d.data;
     chart.data.datasets[0].backgroundColor = d.colors;
     chart.update();
@@ -73,6 +77,7 @@
         },
         plugins: {
           legend: {
+            display: labels.length <= MAX_LEGEND,
             position: 'bottom',
             labels: {
               font: { family: 'var(--font-mono)', size: 11 },
