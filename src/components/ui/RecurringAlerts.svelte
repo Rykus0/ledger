@@ -13,7 +13,7 @@
 </script>
 
 {#if alerts.length > 0}
-  <section>
+  <section class="alerts">
     <h3>Needs attention</h3>
     <ul>
       {#each alerts as alert (`${alert.type}-${alert.item.id}`)}
@@ -38,20 +38,3 @@
     </ul>
   </section>
 {/if}
-
-<style>
-  section {
-    padding: var(--s4);
-    border: 1px solid var(--accent-debit);
-    border-radius: var(--radius);
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
-  }
-  li {
-    margin-top: var(--s2);
-  }
-  button {
-    font-family: var(--font-mono);
-    cursor: pointer;
-  }
-</style>

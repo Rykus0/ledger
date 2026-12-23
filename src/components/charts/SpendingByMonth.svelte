@@ -1,4 +1,5 @@
 <script>
+  import { token } from '../../lib/theme.js';
   import { onMount, onDestroy } from 'svelte';
   import Chart from 'chart.js/auto';
   import { MONTHS } from '../../lib/format.js';
@@ -40,13 +41,13 @@
           {
             label: 'Out',
             data: debits,
-            backgroundColor: '#c9866b',
+            backgroundColor: () => token('--chart-b'),
             borderRadius: 2,
           },
           {
             label: 'In',
             data: credits,
-            backgroundColor: '#6b9e82',
+            backgroundColor: () => token('--chart-a'),
             borderRadius: 2,
           },
         ],
@@ -62,16 +63,14 @@
             elements.length > 0 ? 'pointer' : 'default';
         },
         plugins: {
-          legend: { labels: { font: { family: 'DM Mono', size: 11 } } },
+          legend: { labels: {} },
         },
         scales: {
           x: {
-            grid: { color: '#d9d1c3' },
-            ticks: { font: { family: 'DM Mono', size: 11 } },
+            ticks: {},
           },
           y: {
-            grid: { color: '#d9d1c3' },
-            ticks: { font: { family: 'DM Mono', size: 11 } },
+            ticks: {},
           },
         },
       },
@@ -82,10 +81,3 @@
 </script>
 
 <div class="wrap"><canvas bind:this={canvas}></canvas></div>
-
-<style>
-  .wrap {
-    height: 220px;
-    position: relative;
-  }
-</style>

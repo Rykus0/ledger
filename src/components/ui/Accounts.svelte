@@ -47,19 +47,3 @@
     {/each}
   </section>
 {/if}
-
-<style>
-  .row {
-    display: flex;
-    gap: var(--s2);
-    margin-bottom: var(--s2);
-  }
-  input,
-  select,
-  button {
-    font-family: var(--font-mono);
-    padding: var(--s1) var(--s2);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-  }
-</style>

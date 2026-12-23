@@ -1,4 +1,5 @@
 <script>
+  import { token } from '../../lib/theme.js';
   import { onMount, onDestroy } from 'svelte';
   import Chart from 'chart.js/auto';
   import { drillDown } from '../../stores/data.js';
@@ -60,7 +61,7 @@
           {
             data,
             backgroundColor: colors,
-            borderColor: 'var(--paper)',
+            borderColor: () => token('--surface'),
             borderWidth: 2,
           },
         ],
@@ -79,12 +80,7 @@
           legend: {
             display: labels.length <= MAX_LEGEND,
             position: 'bottom',
-            labels: {
-              font: { family: 'var(--font-mono)', size: 11 },
-              color: 'var(--ink-muted)',
-              padding: 12,
-              boxWidth: 12,
-            },
+            labels: { boxWidth: 12, padding: 12 },
           },
         },
       },
@@ -99,13 +95,6 @@
   });
 </script>
 
-<div class="wrap">
+<div class="wrap tall">
   <canvas bind:this={canvas} />
 </div>
-
-<style>
-  .wrap {
-    height: 300px;
-    position: relative;
-  }
-</style>

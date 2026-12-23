@@ -1,4 +1,5 @@
 <script>
+  import { token } from '../../lib/theme.js';
   import { onMount, onDestroy } from 'svelte';
   import Chart from 'chart.js/auto';
 
@@ -16,16 +17,24 @@
     return {
       labels,
       datasets: [
-        { label: first.name, data: first.values, backgroundColor: '#b8ab92' },
-        { label: second.name, data: second.values, backgroundColor: '#c9866b' },
+        {
+          label: first.name,
+          data: first.values,
+          backgroundColor: () => token('--chart-a'),
+        },
+        {
+          label: second.name,
+          data: second.values,
+          backgroundColor: () => token('--chart-b'),
+        },
         {
           type: 'line',
           label: 'Difference (B − A)',
           data: second.values.map(
             (value, index) => value - first.values[index]
           ),
-          borderColor: '#2b2620',
-          backgroundColor: '#2b2620',
+          borderColor: () => token('--text'),
+          backgroundColor: () => token('--text'),
         },
       ],
     };
@@ -54,10 +63,3 @@
 <div class="box">
   <canvas bind:this={canvas}></canvas>
 </div>
-
-<style>
-  .box {
-    position: relative;
-    height: 380px;
-  }
-</style>

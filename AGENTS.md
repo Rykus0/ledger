@@ -173,48 +173,16 @@ IndexedDB  ←→  database.js  ←→  data.js stores  ←→  components
 
 ---
 
-## Design system
+## UI and theming
 
-All design tokens are CSS custom properties defined in `src/app.css`.
-Use them. Do not hardcode colors or spacing values.
+All styling lives in `src/app.css`: colour, spacing and type tokens on `:root`
+(dark values under `prefers-color-scheme`), then shared primitives, then page
+layouts. Components have no `<style>` blocks. Use tokens, never literal colours;
+charts read them through `token()` in `src/lib/theme.js`. This replaces the
+earlier "aged ledger paper" design system.
 
-### Color palette
-
-| Variable          | Value     | Semantic meaning         |
-| ----------------- | --------- | ------------------------ |
-| `--ink`           | `#1a1612` | Primary text             |
-| `--ink-muted`     | `#5a5248` | Secondary text, labels   |
-| `--ink-faint`     | `#9a9490` | Tertiary, placeholders   |
-| `--paper`         | `#f5f0e8` | Page background          |
-| `--paper-warm`    | `#ede7d9` | Sidebar, header, card bg |
-| `--paper-rule`    | `#d9d1c3` | Table rows, hover states |
-| `--rule`          | `#c8bfb0` | Borders, dividers        |
-| `--accent-debit`  | `#8b2e1a` | Outflows (red-brown)     |
-| `--accent-credit` | `#1a5c38` | Inflows (deep green)     |
-| `--accent-tag`    | `#2a4a7f` | Categories, navy         |
-| `--accent-hi`     | `#c17f2a` | Highlight, amber         |
-
-### Spacing scale
-
-`--s1` (4px) → `--s2` (8px) → `--s3` (12px) → `--s4` (16px) →
-`--s5` (24px) → `--s6` (32px) → `--s7` (48px) → `--s8` (64px)
-
-### Typography
-
-- `--font-display`: DM Serif Display — headings, KPI values, display text
-- `--font-mono`: DM Mono — all body text, data, labels, inputs, buttons
-
-The app has an intentional "aged ledger paper" aesthetic. Keep new UI
-consistent with it. When in doubt, look at an existing view.
-
-### Component style rules
-
-- All styles are **scoped** inside `<style>` in the `.svelte` file
-- Global utility classes (`.debit`, `.credit`, `.muted`, `.faint`) are in
-  `app.css` — use them freely
-- Never use `!important`
-- Never use `px` values outside the spacing scale without comment
-- Border radius is always `var(--radius)` (3px) — this is intentionally flat
+Spacing is `--s1` to `--s6`, radius `--r-sm` or `--r`, type the system font.
+Never use `!important`.
 
 ---
 

@@ -71,24 +71,3 @@
     <Button prominence="primary" disabled={!valid} on:click={add}>Add</Button>
   </div>
 </details>
-
-<style>
-  details {
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
-  }
-  .form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    margin-top: var(--s3);
-    align-items: center;
-  }
-  input,
-  select {
-    font-family: var(--font-mono);
-    padding: var(--s1) var(--s2);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-  }
-</style>

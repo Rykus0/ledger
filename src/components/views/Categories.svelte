@@ -64,7 +64,7 @@
       <input type="color" bind:value={color} />
       <span class="muted">Color</span>
     </label>
-    <button type="submit" class="btn-primary">Add</button>
+    <button type="submit" class="primary">Add</button>
   </form>
 
   <div class="layout">
@@ -90,8 +90,8 @@
               <input type="color" bind:value={color} />
               <span class="muted">Color</span>
             </label>
-            <button class="btn-primary" on:click={saveCategory}>Save</button>
-            <button class="btn-secondary" on:click={cancelEdit}>Cancel</button>
+            <button class="primary" on:click={saveCategory}>Save</button>
+            <button class="secondary" on:click={cancelEdit}>Cancel</button>
           </div>
         {:else}
           <div class="cat-row">
@@ -119,166 +119,3 @@
     </div>
   </div>
 </div>
-
-<style>
-  .categories {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s5);
-    max-width: 1200px;
-  }
-  .chart {
-    margin-bottom: var(--s5);
-  }
-
-  /* Chart sits above the list until there is room for it alongside */
-  @media (min-width: 1200px) {
-    .layout {
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-      gap: var(--s5);
-      align-items: start;
-    }
-
-    .cat-list {
-      grid-area: 1 / 1;
-    }
-
-    .chart {
-      grid-area: 1 / 2;
-      position: sticky;
-      top: 0;
-    }
-  }
-
-  .cat-row.edit-mode {
-    flex-wrap: wrap;
-  }
-
-  h2 {
-    font-size: 2rem;
-  }
-
-  .create-form {
-    display: flex;
-    align-items: center;
-    gap: var(--s3);
-    padding: var(--s4);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--paper-warm);
-  }
-  .name-input {
-    flex: 1;
-    padding: var(--s2) var(--s3);
-    border: 1px solid var(--rule);
-    background: var(--paper);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--ink);
-    border-radius: var(--radius);
-    outline: none;
-  }
-  .name-input:focus {
-    border-color: var(--ink-muted);
-  }
-  .color-wrap {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    cursor: pointer;
-    font-size: 11px;
-  }
-  .color-wrap input[type='color'] {
-    width: 28px;
-    height: 28px;
-    border: none;
-    background: none;
-    cursor: pointer;
-  }
-  .btn-primary {
-    padding: var(--s2) var(--s4);
-    background: var(--ink);
-    color: var(--paper);
-    border: none;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    cursor: pointer;
-    border-radius: var(--radius);
-  }
-  .btn-primary:hover {
-    opacity: 0.85;
-  }
-
-  .btn-secondary {
-    padding: var(--s2) var(--s4);
-    background: transparent;
-    color: var(--ink);
-    border: 1px solid var(--rule);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    cursor: pointer;
-    border-radius: var(--radius);
-  }
-  .btn-secondary:hover {
-    background: var(--paper-warm);
-  }
-
-  .cat-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-  }
-  .cat-row {
-    display: flex;
-    align-items: center;
-    gap: var(--s3);
-    padding: var(--s3) var(--s4);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-  }
-  .swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .cat-name {
-    flex: 1;
-  }
-  .cat-spend {
-    font-size: 11px;
-  }
-  .del {
-    padding: 2px var(--s3);
-    border: 1px solid var(--rule);
-    background: transparent;
-    color: var(--accent-debit);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    cursor: pointer;
-    border-radius: var(--radius);
-  }
-  .del:hover {
-    background: #fdf0ed;
-  }
-
-  .edit {
-    padding: 2px var(--s3);
-    border: 1px solid var(--rule);
-    background: transparent;
-    color: var(--accent-credit);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    cursor: pointer;
-    border-radius: var(--radius);
-  }
-  .edit:hover {
-    background: var(--paper-warm);
-  }
-
-  .empty {
-    padding: var(--s4);
-    font-size: 12px;
-  }
-</style>

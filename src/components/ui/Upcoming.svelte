@@ -214,36 +214,3 @@
     </table>
   {/if}
 </section>
-
-<style>
-  section {
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
-  }
-  .totals {
-    margin: var(--s3) 0;
-  }
-  input {
-    width: 130px;
-    font-family: var(--font-mono);
-  }
-  th {
-    text-align: left;
-    padding: var(--s2) var(--s3);
-  }
-  th.amount {
-    text-align: right;
-  }
-  table {
-    width: 100%;
-    max-width: 640px;
-    border-collapse: collapse;
-  }
-  td {
-    padding: var(--s2) var(--s3);
-    border-bottom: 1px solid var(--paper-rule);
-  }
-  .amount {
-    text-align: right;
-  }
-</style>

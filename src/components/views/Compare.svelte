@@ -143,32 +143,3 @@
     </p>
   {/if}
 </div>
-
-<style>
-  .compare {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s4);
-    font-family: var(--font-mono);
-  }
-  h2 {
-    font-family: var(--font-display);
-  }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--s3);
-  }
-  fieldset {
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    padding: var(--s2) var(--s3);
-  }
-  select {
-    font-family: var(--font-mono);
-    padding: var(--s1) var(--s2);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-  }
-</style>

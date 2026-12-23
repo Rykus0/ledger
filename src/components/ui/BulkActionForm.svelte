@@ -45,27 +45,3 @@
     >
   </footer>
 </form>
-
-<style>
-  .bulk-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
-    padding: var(--s4);
-
-    position: absolute;
-    top: 100%;
-    right: 0;
-    z-index: 1000;
-
-    background: var(--paper);
-    border: 1px solid var(--ink-muted);
-    box-shadow: -5px 5px 10px var(--ink-muted);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--s2);
-  }
-</style>

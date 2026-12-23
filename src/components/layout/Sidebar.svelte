@@ -103,7 +103,7 @@
       </button>
     {/each}
 
-    <p class="filter-label" style="margin-top: var(--s4)">Month</p>
+    <p class="filter-label">Month</p>
     <button
       class="chip"
       class:active={$filterMonth.length === 0}
@@ -127,7 +127,7 @@
       </button>
     {/each}
 
-    <p class="filter-label" style="margin-top: var(--s4)">Category</p>
+    <p class="filter-label">Category</p>
     <button
       class="chip"
       class:active={$filterCategory === null}
@@ -146,136 +146,7 @@
       >
     {/each}
 
-    <p class="filter-label" style="margin-top: var(--s4)">Merchant</p>
+    <p class="filter-label">Merchant</p>
     <MerchantPicker />
   </div>
 </aside>
-
-<style>
-  aside {
-    width: var(--sidebar-w);
-    flex-shrink: 0;
-    border-right: 1px solid var(--rule);
-    background: var(--paper-warm);
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    padding: var(--s4) 0;
-  }
-  nav {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 0 var(--s3);
-  }
-  nav {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 0 var(--s3);
-  }
-  .nav-btn {
-    text-align: left;
-    padding: var(--s2) var(--s3);
-    border: none;
-    background: transparent;
-    color: var(--ink-muted);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    cursor: pointer;
-    border-radius: var(--radius);
-    transition:
-      background 0.15s,
-      color 0.15s;
-    transition:
-      background 0.15s,
-      color 0.15s;
-  }
-  .nav-btn:hover {
-    background: var(--paper-rule);
-    color: var(--ink);
-  }
-  .nav-btn.active {
-    background: var(--ink);
-    color: var(--paper);
-  }
-  .nav-btn:hover {
-    background: var(--paper-rule);
-    color: var(--ink);
-  }
-  .nav-btn.active {
-    background: var(--ink);
-    color: var(--paper);
-  }
-
-  .filters {
-    margin-top: var(--s5);
-    padding: 0 var(--s3);
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s1);
-    align-items: center;
-  }
-  .toggle {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    margin-bottom: var(--s3);
-    font-size: 11px;
-    color: var(--ink-muted);
-    cursor: pointer;
-  }
-  .clear {
-    width: 100%;
-    margin-bottom: var(--s3);
-    padding: var(--s1) var(--s2);
-    border: 1px solid var(--ink-muted);
-    background: transparent;
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    cursor: pointer;
-    border-radius: var(--radius);
-  }
-  .clear:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-  .filter-label {
-    width: 100%;
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-    margin-bottom: 2px;
-  }
-  .chip {
-    padding: 2px var(--s2);
-    border: 1px solid var(--rule);
-    background: transparent;
-    color: var(--ink-muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    cursor: pointer;
-    border-radius: var(--radius);
-  }
-  .chip:hover {
-    border-color: var(--ink-muted);
-    color: var(--ink);
-  }
-  .chip.active {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--paper);
-  }
-  .chip:hover {
-    border-color: var(--ink-muted);
-    color: var(--ink);
-  }
-  .chip.active {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--paper);
-  }
-</style>

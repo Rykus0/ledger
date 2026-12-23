@@ -1,4 +1,5 @@
 <script>
+  import { token } from '../../lib/theme.js';
   import { onMount, onDestroy } from 'svelte';
   import Chart from 'chart.js/auto';
   import { drillDown } from '../../stores/data.js';
@@ -54,7 +55,7 @@
             data: d.data,
             backgroundColor: d.colors,
             borderWidth: 2,
-            borderColor: '#f5f0e8',
+            borderColor: () => token('--surface'),
           },
         ],
       },
@@ -71,7 +72,7 @@
         plugins: {
           legend: {
             position: 'bottom',
-            labels: { font: { family: 'DM Mono', size: 10 }, boxWidth: 12 },
+            labels: { boxWidth: 12 },
           },
         },
       },
@@ -90,26 +91,3 @@
     <p class="muted empty">No categorized spending to show.</p>
   {/if}
 </div>
-
-<style>
-  .wrap {
-    height: 220px;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .canvas-box {
-    position: relative;
-    width: 100%;
-    height: 100%;
-  }
-  .hidden {
-    display: none;
-  }
-  .empty {
-    font-size: 11px;
-    text-align: center;
-    max-width: 200px;
-  }
-</style>
