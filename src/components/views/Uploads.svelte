@@ -215,7 +215,7 @@
     {:else}
       {#each [...$uploads].toReversed() as up (up.id)}
         <div class="upload-row">
-          <div>
+          <div class="upload-info">
             <span class="filename">{up.fileName}</span>
             <span class="muted">
               — {up.rowCount} rows — {new Date(
@@ -226,16 +226,21 @@
               {getUploadDateRange(getTransactionsForUpload(up.id))}
             </div>
           </div>
-          <select
-            aria-label="Account for {up.fileName}"
-            value={up.accountId}
-            on:change={(event) => moveUpload(up.id, Number(event.target.value))}
-          >
-            {#each $accounts as account (account.id)}
-              <option value={account.id}>{account.name}</option>
-            {/each}
-          </select>
-          <button class="del" on:click={() => confirmRemove(up)}>Remove</button>
+          <div class="upload-controls">
+            <select
+              aria-label="Account for {up.fileName}"
+              value={up.accountId}
+              on:change={(event) =>
+                moveUpload(up.id, Number(event.target.value))}
+            >
+              {#each $accounts as account (account.id)}
+                <option value={account.id}>{account.name}</option>
+              {/each}
+            </select>
+            <button class="del" on:click={() => confirmRemove(up)}
+              >Remove</button
+            >
+          </div>
         </div>
       {/each}
     {/if}

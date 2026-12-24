@@ -32,6 +32,7 @@
     a.name.localeCompare(b.name)
   );
   $: categoryNames = new Map($categories.map((c) => [c.id, c.name]));
+  $: categoryColors = new Map($categories.map((c) => [c.id, c.color]));
 
   let filterText = '';
   $: needle = filterText.trim().toLowerCase();
@@ -307,9 +308,12 @@
                       </button>
                     </div>
                     {#if categoryNames.has(merchant.categoryId)}
-                      <div class="category">
+                      <span
+                        class="tag"
+                        style="--dot:{categoryColors.get(merchant.categoryId)}"
+                      >
                         {categoryNames.get(merchant.categoryId)}
-                      </div>
+                      </span>
                     {/if}
                     <div class="spend">
                       {usd(spendForMerchant(merchant.id, $reportTxs))}

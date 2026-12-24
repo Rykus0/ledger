@@ -76,51 +76,66 @@
   {#if !periods}
     <p class="muted">Import transactions to compare them.</p>
   {:else}
-    <div class="controls">
+    <div class="periods">
       {#each periods as period, index (index)}
         {@const side = index === 0 ? 'A' : 'B'}
-        <fieldset>
-          <legend>Period {side}</legend>
-          <select aria-label="Year {side}" bind:value={period.year}>
-            {#each $availableYears as year (year)}
-              <option value={year}>{year}</option>
-            {/each}
-          </select>
-          <select
-            aria-label="First month {side}"
-            bind:value={period.from}
-            on:change={() => (period.to = Math.max(period.to, period.from))}
-          >
-            {#each monthNumbers as number (number)}
-              <option value={number}>{MONTHS[number]}</option>
-            {/each}
-          </select>
-          to
-          <select
-            aria-label="Last month {side}"
-            bind:value={period.to}
-            on:change={() => (period.from = Math.min(period.from, period.to))}
-          >
-            {#each monthNumbers as number (number)}
-              <option value={number}>{MONTHS[number]}</option>
-            {/each}
-          </select>
-        </fieldset>
+        <div class="card period" role="group" aria-label="Period {side}">
+          <div class="period-head">
+            <h3>Period {side}</h3>
+            <strong class="amount"
+              >{usd(index === 0 ? result.a : result.b)}</strong
+            >
+          </div>
+          <div class="period-inputs">
+            <select aria-label="Year {side}" bind:value={period.year}>
+              {#each $availableYears as year (year)}
+                <option value={year}>{year}</option>
+              {/each}
+            </select>
+            <select
+              aria-label="First month {side}"
+              bind:value={period.from}
+              on:change={() => (period.to = Math.max(period.to, period.from))}
+            >
+              {#each monthNumbers as number (number)}
+                <option value={number}>{MONTHS[number]}</option>
+              {/each}
+            </select>
+            to
+            <select
+              aria-label="Last month {side}"
+              bind:value={period.to}
+              on:change={() => (period.from = Math.min(period.from, period.to))}
+            >
+              {#each monthNumbers as number (number)}
+                <option value={number}>{MONTHS[number]}</option>
+              {/each}
+            </select>
+          </div>
+        </div>
       {/each}
+    </div>
 
-      <select aria-label="Show" bind:value={type}>
-        <option value="DEBIT">Spending</option>
-        <option value="CREDIT">Income</option>
-      </select>
-      <select aria-label="Group by" bind:value={group}>
-        <option value="month">By month</option>
-        <option value="category">By category</option>
-      </select>
+    <div class="display-options">
+      <h3>Display</h3>
+      <label>
+        Show
+        <select bind:value={type}>
+          <option value="DEBIT">Spending</option>
+          <option value="CREDIT">Income</option>
+        </select>
+      </label>
+      <label>
+        Group by
+        <select bind:value={group}>
+          <option value="month">Month</option>
+          <option value="category">Category</option>
+        </select>
+      </label>
     </div>
 
     <p class="summary">
-      A <strong>{usd(result.a)}</strong> · B <strong>{usd(result.b)}</strong> ·
-      Difference
+      Difference (B − A)
       <strong
         >{result.b >= result.a ? '+' : '−'}{usd(
           Math.abs(result.b - result.a)

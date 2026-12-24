@@ -158,38 +158,42 @@
 
 <div class="recurring">
   <header>
-    <h2>Recurring Transactions</h2>
+    <div class="heading">
+      <h2>Recurring Transactions</h2>
 
-    <div class="controls">
-      <label for="tolerance">Amount tolerance (%):</label>
-      <input
-        id="tolerance"
-        type="number"
-        bind:value={tolerance}
-        min="0"
-        max="50"
-        step="1"
-      />
-      <span class="tolerance-hint"
-        >{tolerance}% allows ±{(
-          (tolerance / 100) *
-          (recurringList[0]?.average || 100)
-        ).toFixed(2)}</span
-      >
+      <div class="controls">
+        <label for="tolerance">Amount tolerance (%):</label>
+        <input
+          id="tolerance"
+          type="number"
+          bind:value={tolerance}
+          min="0"
+          max="50"
+          step="1"
+        />
+        <span class="tolerance-hint"
+          >{tolerance}% allows ±{(
+            (tolerance / 100) *
+            (recurringList[0]?.average || 100)
+          ).toFixed(2)}</span
+        >
+      </div>
     </div>
 
-    <div class="card">
-      <h3>Unconfirmed suggestions, per month</h3>
+    <div class="stat-cards">
+      <div class="card">
+        <h3>Unconfirmed suggestions, per month</h3>
 
-      <p>{usd(recurringTotalMonthly)}</p>
-    </div>
+        <p>{usd(recurringTotalMonthly)}</p>
+      </div>
 
-    <div class="card">
-      <h3>Total monthly earning</h3>
+      <div class="card">
+        <h3>Total monthly earning</h3>
 
-      <p class="credit">
-        {usd(totalIncomeMonthly)}
-      </p>
+        <p class="credit">
+          {usd(totalIncomeMonthly)}
+        </p>
+      </div>
     </div>
   </header>
 

@@ -6,6 +6,7 @@
     saveRecurringItem,
   } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
+  import Alert from './Alert.svelte';
   import { findAlerts } from '../../lib/forecast.js';
 
   $: names = new Map($merchants.map((m) => [m.id, m.name]));
@@ -13,8 +14,7 @@
 </script>
 
 {#if alerts.length > 0}
-  <section class="alerts">
-    <h3>Needs attention</h3>
+  <Alert title="Needs attention">
     <ul>
       {#each alerts as alert (`${alert.type}-${alert.item.id}`)}
         <li>
@@ -36,5 +36,5 @@
         </li>
       {/each}
     </ul>
-  </section>
+  </Alert>
 {/if}

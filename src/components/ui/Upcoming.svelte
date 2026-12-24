@@ -6,6 +6,7 @@
     accounts,
     filterAccounts,
   } from '../../stores/data.js';
+  import Alert from './Alert.svelte';
   import { usd } from '../../lib/format.js';
   import { dueDates, latestCharges } from '../../lib/recurring.js';
   import { latestBalances } from '../../lib/forecast.js';
@@ -120,60 +121,70 @@
   }
 </script>
 
-<section>
-  <h3>Upcoming</h3>
-  <label>
-    Show the next
-    <select bind:value={days}>
+<section class="upcoming">
+  <div class="title-row">
+    <h3>Upcoming</h3>
+    <select aria-label="Show the next" bind:value={days}>
       <option value={30}>30 days</option>
       <option value={60}>60 days</option>
     </select>
-  </label>
+  </div>
 
-  <p class="totals">
-    Income <span class="credit">{usd(income)}</span> · Bills
-    <span class="debit">{usd(bills)}</span> · Left over
-    <strong>{usd(income - bills)}</strong>
-  </p>
-
-  {#if cash.length === 0}
-    <p class="muted">
-      No checking account is selected, so there is no balance to project.
-    </p>
-  {:else}
-    <p>
-      <label>
-        Starting balance
-        <input
-          type="number"
-          step="0.01"
-          bind:value={entered}
-          placeholder={statementTotal.toFixed(2)}
-        />
-      </label>
-      <span class="muted">
-        {#if override}
-          your figure, as of today
-        {:else}
-          {cash.map((a) => a.name).join(' + ')}, from the latest statements
-        {/if}
-      </span>
-    </p>
-    {#if stale && !override}
-      <p class="debit">
+  {#if stale && !override}
+    <Alert variant="warning" title="Old statement">
+      <p>
         A statement is over 45 days old. Import a newer one or enter your
         balance.
       </p>
-    {/if}
+    </Alert>
   {/if}
-  {#if low}
-    <p>
-      Lowest before your next income: <strong
-        class={low.balance < 0 ? 'debit' : ''}>{usd(low.balance)}</strong
-      >
-      on {low.date.toLocaleDateString('en-US')}
-    </p>
-  {/if}
+
+  <div class="overview">
+    <div class="balance">
+      {#if cash.length === 0}
+        <p class="muted">
+          No checking account is selected, so there is no balance to project.
+        </p>
+      {:else}
+        <label>
+          Starting balance
+          <input
+            type="number"
+            step="0.01"
+            bind:value={entered}
+            placeholder={statementTotal.toFixed(2)}
+          />
+        </label>
+        <p class="muted">
+          {#if override}
+            Your figure, as of today
+          {:else}
+            {cash.map((a) => a.name).join(' + ')}, from the latest statements
+          {/if}
+        </p>
+      {/if}
+      {#if low}
+        <p>
+          Lowest before your next income:
+          <strong class={low.balance < 0 ? 'debit' : ''}
+            >{usd(low.balance)}</strong
+          >
+          on {low.date.toLocaleDateString('en-US')}
+        </p>
+      {/if}
+    </div>
+
+    <dl class="card equation">
+      <dt>Income</dt>
+      <dd class="credit">{usd(income)}</dd>
+      <dt>− Bills</dt>
+      <dd class="debit">{usd(bills)}</dd>
+      <dt class="total">= Left over</dt>
+      <dd class="total amount" class:debit={income < bills}>
+        {income < bills ? '−' : ''}{usd(Math.abs(income - bills))}
+      </dd>
+    </dl>
+  </div>
 
   {#if rows.length === 0}
     <p class="muted">Nothing due. Confirm a suggestion or add an item.</p>

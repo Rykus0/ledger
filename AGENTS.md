@@ -27,8 +27,8 @@ Because this is a local-only personal tool, the priority order is:
 
 | Layer       | Choice                          | Notes                                 |
 | ----------- | ------------------------------- | ------------------------------------- |
-| Framework   | **Svelte 5**                    | No SvelteKit — plain Vite + Svelte    |
-| Build       | **Vite 8**                      | `vite.config.js` at root; Node 20.19+ or 22.12+ |
+| Framework   | **Svelte 4**                    | No SvelteKit — plain Vite + Svelte    |
+| Build       | **Vite 5**                      | `vite.config.js` at root              |
 | Package mgr | **pnpm**                        | Never use npm or yarn                 |
 | Persistence | **IndexedDB via `idb`**         | No localStorage, no server, no SQLite |
 | CSV parsing | **PapaParse**                   | Wrapper lives in `src/lib/csv.js`     |
@@ -296,3 +296,4 @@ This project does **not** and **should not** include:
 
 If a task would require crossing one of these boundaries, stop and flag it
 rather than implementing a workaround.
+Use `components/ui/Alert.svelte` (`info` or `warning`) for page messages.
