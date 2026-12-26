@@ -1,4 +1,5 @@
 <script>
+  export let open = false;
   import { view, navigate } from '../../stores/nav.js';
   import {
     categories,
@@ -31,7 +32,7 @@
   }));
 </script>
 
-<aside>
+<aside id="sidebar" class:open>
   <nav>
     {#each navItems as item (item.id)}
       <button
@@ -45,6 +46,15 @@
   </nav>
 
   <div class="filters">
+    <button class="clear" disabled={!$hasActiveFilters} on:click={clearFilters}>
+      Clear all filters
+    </button>
+
+    <label class="toggle">
+      <input type="checkbox" bind:checked={$includeTransfers} />
+      Include transfers in totals
+    </label>
+
     {#if $accounts.length > 0}
       <p class="filter-label">Account</p>
       <button
@@ -70,14 +80,6 @@
         </button>
       {/each}
     {/if}
-    <button class="clear" disabled={!$hasActiveFilters} on:click={clearFilters}>
-      Clear all filters
-    </button>
-
-    <label class="toggle">
-      <input type="checkbox" bind:checked={$includeTransfers} />
-      Include transfers in totals
-    </label>
 
     <p class="filter-label">Year</p>
     <button

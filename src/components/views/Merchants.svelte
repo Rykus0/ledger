@@ -144,7 +144,7 @@
   <h2>Merchants</h2>
 
   <!-- Add new merchant -->
-  <div class="form">
+  <div class="form merchant-form">
     <input
       type="text"
       placeholder="Merchant name"

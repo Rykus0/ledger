@@ -76,7 +76,7 @@
   </header>
 
   <div class="table-wrap">
-    <table>
+    <table class="tx-table">
       <thead>
         <tr>
           <th on:click={() => toggleSort('date')}
@@ -91,7 +91,7 @@
             >Amount {#if $sortColumn === 'amount' && $sortDirection === 'asc'}↑{/if}
             {#if $sortColumn === 'amount' && $sortDirection === 'desc'}↓{/if}</th
           >
-          <th>Balance</th>
+          <th class="balance-col">Balance</th>
           <th on:click={() => toggleSort('merchant')}
             >Merchant {#if $sortColumn === 'merchant' && $sortDirection === 'asc'}↑{/if}
             {#if $sortColumn === 'merchant' && $sortDirection === 'desc'}↓{/if}</th
@@ -123,6 +123,7 @@
               {/if}
             </td>
             <td
+              data-cell="amount"
               class="r"
               class:debit={tx.type === 'DEBIT'}
               class:muted={tx.type === 'TRANSFER'}
@@ -133,7 +134,7 @@
                 <div class="transfer-label">transfer</div>
               {/if}
             </td>
-            <td class="r muted">{usd(tx.balance)}</td>
+            <td class="r muted balance-col">{usd(tx.balance)}</td>
             <td class="merchant-cell">
               {#if txMerchant}
                 <span class="merchant-tag" style="--dot:{txMerchant.color}">
@@ -143,7 +144,7 @@
                 <span class="muted">—</span>
               {/if}
             </td>
-            <td>
+            <td class="cats">
               <div class="tag-cell">
                 {#each txCats as cat (cat.id)}
                   <span class="tag" style="--dot:{cat.color}">{cat.name}</span>

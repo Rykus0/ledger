@@ -189,7 +189,7 @@
   {#if rows.length === 0}
     <p class="muted">Nothing due. Confirm a suggestion or add an item.</p>
   {:else}
-    <table>
+    <table class="stack">
       <thead>
         <tr>
           <th>Date</th><th>Item</th><th>Account</th><th class="amount"
@@ -209,11 +209,12 @@
               })}
             </td>
             <td>{row.name}</td>
-            <td class="muted">{row.account}</td>
+            <td data-label="Account" class="muted">{row.account}</td>
             <td class="amount {row.kind === 'income' ? 'credit' : 'debit'}">
               {row.kind === 'income' ? '+' : '−'}{usd(row.amount)}
             </td>
             <td
+              data-label="Balance"
               class="amount"
               class:debit={row.balance !== null && row.balance < 0}
             >

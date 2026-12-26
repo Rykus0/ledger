@@ -212,7 +212,7 @@
       </p>
     </div>
   {:else}
-    <table>
+    <table class="stack">
       <thead>
         <tr>
           <th>Merchant</th>
@@ -249,14 +249,14 @@
                 {item.merchant}
               </button>
             </td>
-            <td class="amount">{usd(item.average)}</td>
-            <td class="amount">{usd(item.monthly)}</td>
-            <td class="amount">
+            <td data-label="Per charge" class="amount">{usd(item.average)}</td>
+            <td data-label="Per month" class="amount">{usd(item.monthly)}</td>
+            <td data-label="Range" class="amount">
               {usd(item.min)}–{usd(item.max)}
             </td>
-            <td class="amount">{usd(item.total)}</td>
-            <td class="count">{item.count}</td>
-            <td class="date"
+            <td data-label="Total" class="amount">{usd(item.total)}</td>
+            <td data-label="Count" class="count">{item.count}</td>
+            <td data-label="Last seen" class="date"
               >{formatDateShort(
                 item.lastDate,
                 item.lastYear,

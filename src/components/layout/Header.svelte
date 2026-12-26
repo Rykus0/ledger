@@ -1,10 +1,27 @@
 <script>
-  import { summary } from '../../stores/data.js';
+  import { summary, hasActiveFilters } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
+
+  export let menuOpen = false;
+  export let onToggle;
 </script>
 
 <header class="bar">
-  <h1>Ledger</h1>
+  <div class="brand">
+    <button
+      class="menu-btn"
+      class:filtered={$hasActiveFilters}
+      aria-expanded={menuOpen}
+      aria-controls="sidebar"
+      aria-label={$hasActiveFilters
+        ? 'Menu and filters (filters on)'
+        : 'Menu and filters'}
+      on:click={onToggle}
+    >
+      ☰
+    </button>
+    <h1>Ledger</h1>
+  </div>
   <div class="stats">
     <span class="credit">+{usd($summary.credits)}</span>
     <span class="sep">/</span>

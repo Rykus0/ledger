@@ -1,5 +1,5 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { view } from './stores/nav.js';
   import { loadAll } from './stores/data.js';
 
@@ -14,14 +14,50 @@
   import Recurring from './components/views/Recurring.svelte';
   import Compare from './components/views/Compare.svelte';
 
-  onMount(() => loadAll());
+  // Below this width the sidebar is a drawer; keep in step with app.css
+  const narrow = '(max-width: 899px)';
+  let menuOpen = false;
+
+  $: closeOnNavigate($view);
+  function closeOnNavigate(current) {
+    if (current) menuOpen = false;
+  }
+
+  async function toggleMenu() {
+    menuOpen = !menuOpen;
+    await tick();
+    const target = menuOpen ? '#sidebar button' : '.menu-btn';
+    document.querySelector(target)?.focus();
+  }
+
+  function closeMenu() {
+    menuOpen = false;
+  }
+
+  function onKeydown(event) {
+    if (menuOpen && event.key === 'Escape') toggleMenu();
+  }
+
+  onMount(() => {
+    loadAll();
+    // Widening the window turns the drawer back into a fixed sidebar
+    const query = globalThis.matchMedia(narrow);
+    query.addEventListener('change', closeMenu);
+    return () => query.removeEventListener('change', closeMenu);
+  });
 </script>
 
-<Header />
+<svelte:window on:keydown={onKeydown} />
+
+<Header {menuOpen} onToggle={toggleMenu} />
 
 <div class="shell">
-  <Sidebar />
-  <main class="content">
+  <Sidebar open={menuOpen} />
+  {#if menuOpen}
+    <button class="backdrop" aria-label="Close menu" on:click={toggleMenu}
+    ></button>
+  {/if}
+  <main class="content" inert={menuOpen}>
     {#if $view === 'dashboard'}
       <Dashboard />
     {:else if $view === 'transactions'}
@@ -39,16 +75,3 @@
     {/if}
   </main>
 </div>
-
-<style>
-  .shell {
-    flex: 1;
-    display: flex;
-    overflow: hidden;
-  }
-  .content {
-    flex: 1;
-    overflow-y: auto;
-    padding: var(--s5);
-  }
-</style>

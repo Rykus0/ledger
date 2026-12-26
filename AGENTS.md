@@ -297,3 +297,6 @@ This project does **not** and **should not** include:
 If a task would require crossing one of these boundaries, stop and flag it
 rather than implementing a workaround.
 Use `components/ui/Alert.svelte` (`info` or `warning`) for page messages.
+
+Narrow screens: the sidebar is a drawer below 900px and tables stack. A table
+using `class="stack"` needs a `data-label` on each body cell that wants one.

@@ -88,7 +88,7 @@
     {/if}
   </p>
 
-  <table>
+  <table class="stack">
     <thead>
       <tr><th>CSV column</th><th>Example</th><th>Ledger column</th></tr>
     </thead>
@@ -96,8 +96,10 @@
       {#each headers as header (header)}
         <tr>
           <td>{header || '(unnamed column)'}</td>
-          <td class="muted sample" title={sample(header)}>{sample(header)}</td>
-          <td>
+          <td data-label="Example" class="muted sample" title={sample(header)}
+            >{sample(header)}</td
+          >
+          <td data-label="Import as">
             <select
               bind:value={mapping[header]}
               aria-label="Ledger column for {header}"

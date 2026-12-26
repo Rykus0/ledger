@@ -54,7 +54,7 @@
   {#if confirmed.length === 0}
     <p class="muted">Confirm a suggestion below to start your list.</p>
   {:else}
-    <table>
+    <table class="stack">
       <thead>
         <tr>
           <th>Merchant</th><th>Amount</th><th>Frequency</th>
@@ -82,7 +82,7 @@
               {#if item.kind === 'income'}<span class="muted">(income)</span
                 >{/if}
             </td>
-            <td>
+            <td data-label="Amount">
               <input
                 type="number"
                 min="0.01"
@@ -92,7 +92,7 @@
                 on:change={(event) => setAmount(item, event)}
               />
             </td>
-            <td>
+            <td data-label="Frequency">
               <select
                 aria-label="Frequency for {name}"
                 value={item.frequency}
@@ -107,8 +107,10 @@
                 {/each}
               </select>
             </td>
-            <td class="amount">{usd(monthlyAmount(item))}</td>
-            <td>
+            <td data-label="Per month" class="amount"
+              >{usd(monthlyAmount(item))}</td
+            >
+            <td data-label="Next date">
               <input
                 class="date"
                 type="date"
@@ -117,7 +119,9 @@
                 on:change={(event) => setDate(item, event)}
               />
             </td>
-            <td class="muted">{lastCharge(item, latest) ?? '—'}</td>
+            <td data-label="Last seen" class="muted"
+              >{lastCharge(item, latest) ?? '—'}</td
+            >
             <td>
               <button
                 class="action"
