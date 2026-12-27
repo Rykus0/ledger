@@ -45,15 +45,17 @@
     {/each}
   </nav>
 
-  <div class="filters">
+  <label class="toggle">
+    <input type="checkbox" bind:checked={$includeTransfers} />
+    Include transfers in totals
+  </label>
+
+  <section class="filters" aria-labelledby="filters-heading">
+    <h2 id="filters-heading">Filters</h2>
+
     <button class="clear" disabled={!$hasActiveFilters} on:click={clearFilters}>
       Clear all filters
     </button>
-
-    <label class="toggle">
-      <input type="checkbox" bind:checked={$includeTransfers} />
-      Include transfers in totals
-    </label>
 
     {#if $accounts.length > 0}
       <p class="filter-label">Account</p>
@@ -150,5 +152,5 @@
 
     <p class="filter-label">Merchant</p>
     <MerchantPicker />
-  </div>
+  </section>
 </aside>

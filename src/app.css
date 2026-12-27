@@ -359,10 +359,23 @@ button.nav-btn.active {
   color: var(--accent);
   font-weight: 600;
 }
+/* Indent to line up with the text of the nav buttons */
+.toggle,
+.filters {
+  padding-inline: var(--s3);
+}
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s1);
+}
+.filters h2 {
+  width: 100%;
+  margin-bottom: var(--s2);
+  font-size: 1rem;
+}
+.toggle {
+  margin-bottom: var(--s5);
 }
 .filter-label {
   width: 100%;
@@ -389,6 +402,11 @@ button.nav-btn.active {
 .picker ul {
   max-height: 200px;
   overflow-y: auto;
+  /* Option text lines up with the headings; the hover fill extends left */
+  margin-left: calc(-1 * var(--s3));
+}
+.picker .none {
+  padding-left: var(--s3);
 }
 .picker .selected {
   display: flex;
