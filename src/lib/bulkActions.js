@@ -1,15 +1,12 @@
 import { derived } from 'svelte/store';
 import {
+  addCategory,
+  addMerchant,
   bulkTagTx,
   bulkMerchantTx,
   categories,
   merchants,
 } from '../stores/data.js';
-
-const toOptions = (items) =>
-  items
-    .toSorted((a, b) => a.name.localeCompare(b.name))
-    .map((item) => ({ value: item.id, label: item.name }));
 
 export const actions = derived(
   [categories, merchants],
@@ -29,10 +26,11 @@ export const actions = derived(
         title: `Set Category`,
         fields: [
           {
-            type: 'select',
+            type: 'combobox',
             label: 'Select category',
             name: 'categoryId',
-            options: toOptions($categories),
+            items: $categories,
+            create: (name) => addCategory(name),
             required: true,
           },
         ],
@@ -53,10 +51,11 @@ export const actions = derived(
         title: `Set Merchant`,
         fields: [
           {
-            type: 'select',
+            type: 'combobox',
             label: 'Select merchant',
             name: 'merchantId',
-            options: toOptions($merchants),
+            items: $merchants,
+            create: (name) => addMerchant(name),
             required: true,
           },
         ],

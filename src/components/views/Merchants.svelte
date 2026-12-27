@@ -9,6 +9,7 @@
     drillDown,
   } from '../../stores/data.js';
   import {
+    addCategory,
     addMerchant,
     updateMerchant,
     removeMerchant,
@@ -18,6 +19,7 @@
   } from '../../stores/data.js';
   import { usd, generateRandomColor } from '../../lib/format.js';
   import Button from '../ui/Button.svelte';
+  import Combobox from '../ui/Combobox.svelte';
   import SpendingByMerchant from '../charts/SpendingByMerchant.svelte';
 
   let newName = '';
@@ -28,9 +30,6 @@
   let newCategoryId = null;
   let editCategoryId = null;
 
-  $: sortedCategories = $categories.toSorted((a, b) =>
-    a.name.localeCompare(b.name)
-  );
   $: categoryNames = new Map($categories.map((c) => [c.id, c.name]));
   $: categoryColors = new Map($categories.map((c) => [c.id, c.color]));
 
@@ -151,12 +150,14 @@
       bind:value={newName}
       on:keydown={handleKeyDown}
     />
-    <select bind:value={newCategoryId} aria-label="Merchant category">
-      <option value={null}>No category</option>
-      {#each sortedCategories as category (category.id)}
-        <option value={category.id}>{category.name}</option>
-      {/each}
-    </select>
+    <Combobox
+      label="Merchant category"
+      noneLabel="No category"
+      items={$categories}
+      value={newCategoryId}
+      create={(name) => addCategory(name)}
+      on:change={(event) => (newCategoryId = event.detail)}
+    />
     <input type="color" bind:value={newColor} />
     <Button on:click={handleAdd} prominence="primary">Add Merchant</Button>
   </div>
@@ -267,15 +268,14 @@
                       if (event.key === 'Escape') cancelEdit();
                     }}
                   />
-                  <select
-                    bind:value={editCategoryId}
-                    aria-label="Merchant category"
-                  >
-                    <option value={null}>No category</option>
-                    {#each sortedCategories as category (category.id)}
-                      <option value={category.id}>{category.name}</option>
-                    {/each}
-                  </select>
+                  <Combobox
+                    label="Merchant category"
+                    noneLabel="No category"
+                    items={$categories}
+                    value={editCategoryId}
+                    create={(name) => addCategory(name)}
+                    on:change={(event) => (editCategoryId = event.detail)}
+                  />
                   <input type="color" bind:value={editColor} />
                   <Button prominence="primary" on:click={handleSave}
                     >Save</Button

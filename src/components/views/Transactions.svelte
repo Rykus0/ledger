@@ -13,10 +13,13 @@
     tagTx,
     untagTx,
     reassignMerchant,
+    addCategory,
+    addMerchant,
   } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
   import { direction } from '../../lib/transfers.js';
   import BulkActions from '../ui/BulkActions.svelte';
+  import Combobox from '../ui/Combobox.svelte';
 
   let selectedTx = null;
 
@@ -25,14 +28,6 @@
       $tags.filter((t) => t.txId === txId).map((t) => t.categoryId)
     );
     return $cats.filter((c) => catIds.has(c.id));
-  }
-
-  function isTagged(txId, catId, $tags) {
-    return $tags.some((t) => t.txId === txId && t.categoryId === catId);
-  }
-
-  async function toggleTag(txId, catId, $tags) {
-    await (isTagged(txId, catId, $tags) ? untagTx(txId) : tagTx(txId, catId));
   }
 
   // Toggle sort - updates store directly to ensure reactivity works everywhere
@@ -49,9 +44,6 @@
     sortDirection.set($sortDirection);
   }
 
-  async function handleMerchantChange(txId, merchantId) {
-    await reassignMerchant(txId, merchantId);
-  }
   // What the rules decided, shown only while they are in charge
   function automaticHint(tx) {
     if (tx.transferOverride !== undefined) return '';
@@ -154,29 +146,50 @@
           </tr>
 
           {#if selectedTx === tx.id}
+            {@const direct = $directTags.find((t) => t.txId === tx.id)}
             <tr class="detail-row">
               <td colspan="7">
                 <div class="detail">
                   <p class="full-desc">{tx.description}</p>
 
-                  <p class="muted" style="margin-bottom: var(--s3)">
-                    Assign merchant:
-                  </p>
-                  <div class="merchant-select">
-                    <select
-                      value={tx.merchantId || ''}
-                      on:change={(event) => {
-                        const merchantId = event.target.value
-                          ? Number.parseInt(event.target.value, 10)
-                          : null;
-                        handleMerchantChange(tx.id, merchantId);
-                      }}
-                    >
-                      <option value="">Unassigned</option>
-                      {#each $merchants.toSorted((a, b) => a.name > b.name) as merchant (merchant.id)}
-                        <option value={merchant.id}>{merchant.name}</option>
-                      {/each}
-                    </select>
+                  <div class="assign">
+                    <div class="field">
+                      <label for="merchant-{tx.id}">Merchant</label>
+                      <Combobox
+                        id="merchant-{tx.id}"
+                        label="Merchant"
+                        noneLabel="Unassigned"
+                        items={$merchants}
+                        value={tx.merchantId ?? null}
+                        create={(name) => addMerchant(name)}
+                        on:change={(event) =>
+                          reassignMerchant(tx.id, event.detail)}
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="category-{tx.id}">Category</label>
+                      <Combobox
+                        id="category-{tx.id}"
+                        label="Category"
+                        noneLabel={!direct
+                          ? ''
+                          : txMerchant?.categoryId
+                            ? 'Use the merchant’s category'
+                            : 'No category'}
+                        items={$categories}
+                        value={direct?.categoryId ??
+                          txMerchant?.categoryId ??
+                          null}
+                        create={(name) => addCategory(name)}
+                        on:change={(event) =>
+                          event.detail === null
+                            ? untagTx(tx.id)
+                            : tagTx(tx.id, event.detail)}
+                      />
+                      {#if !direct && txMerchant?.categoryId}
+                        <span class="muted">From {txMerchant.name}</span>
+                      {/if}
+                    </div>
                   </div>
 
                   <label class="muted transfer-choice">
@@ -198,39 +211,6 @@
                       <option value="false">Not a transfer</option>
                     </select>
                   </label>
-
-                  <p
-                    class="muted"
-                    style="margin-top: var(--s4); margin-bottom: var(--s3)"
-                  >
-                    Assign category:
-                  </p>
-                  <div class="cat-toggles">
-                    {#each $categories as cat (cat.id)}
-                      {@const inherited =
-                        txMerchant?.categoryId === cat.id &&
-                        !$directTags.some((t) => t.txId === tx.id)}
-                      <button
-                        class="cat-btn"
-                        class:on={inherited ||
-                          isTagged(tx.id, cat.id, $directTags)}
-                        disabled={inherited}
-                        title={inherited
-                          ? `Set by merchant ${txMerchant.name}`
-                          : undefined}
-                        style="--dot:{cat.color}"
-                        on:click|stopPropagation={() =>
-                          toggleTag(tx.id, cat.id, $directTags)}
-                      >
-                        {cat.name}{inherited ? ' (from merchant)' : ''}
-                      </button>
-                    {/each}
-                    {#if $categories.length === 0}
-                      <span class="muted"
-                        >No categories yet — create some in Categories.</span
-                      >
-                    {/if}
-                  </div>
                 </div>
               </td>
             </tr>

@@ -517,8 +517,9 @@ export function getTransactionsForUpload(uploadId) {
 
 // ── Categories ───────────────────────────────────────────────────────
 export async function addCategory(name, color) {
-  await databaseAddCategory(name, color);
+  const id = await databaseAddCategory(name, color);
   await loadAll();
+  return id;
 }
 
 export async function removeCategory(id) {
@@ -572,8 +573,9 @@ export function getOriginalMerchantName(txId) {
 
 // ── Merchants ────────────────────────────────────────────────────────
 export async function addMerchant(name, color, categoryId) {
-  await databaseAddMerchant(name, color, categoryId);
+  const id = await databaseAddMerchant(name, color, categoryId);
   await loadAll();
+  return id;
 }
 
 export async function removeMerchant(id) {

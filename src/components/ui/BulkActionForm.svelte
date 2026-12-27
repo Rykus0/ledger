@@ -2,6 +2,7 @@
   import { createEventDispatcher } from 'svelte';
   import Button from './Button.svelte';
   import Select from './Select.svelte';
+  import Combobox from './Combobox.svelte';
   export let action;
 
   const dispatch = createEventDispatcher();
@@ -18,7 +19,17 @@
 
   {#each action.form.fields as field (field.name)}
     <div class="form-group">
-      {#if field.type === 'select'}
+      {#if field.type === 'combobox'}
+        <label for={field.name}>{field.label}</label>
+        <Combobox
+          id={field.name}
+          label={field.label}
+          name={field.name}
+          items={field.items}
+          create={field.create}
+          required={field.required}
+        />
+      {:else if field.type === 'select'}
         <Select
           label={field.label}
           options={field.options}
