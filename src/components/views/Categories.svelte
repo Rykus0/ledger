@@ -8,6 +8,7 @@
     addCategory,
     removeCategory,
     updateCategory,
+    drillDown,
   } from '../../stores/data.js';
   import { usd, generateRandomColor } from '../../lib/format.js';
   import SpendingByCategory from '../charts/SpendingByCategory.svelte';
@@ -96,7 +97,15 @@
         {:else}
           <div class="cat-row">
             <span class="swatch" style="background:{cat.color}"></span>
-            <span class="cat-name">{cat.name}</span>
+            <span class="cat-name">
+              <button
+                class="link"
+                title="Show transactions"
+                on:click={() => drillDown({ categoryId: cat.id })}
+              >
+                {cat.name}
+              </button>
+            </span>
             <span class="cat-spend muted"
               >{usd(spendForCategory(cat.id, $effectiveTags, $reportTxs))} spent</span
             >

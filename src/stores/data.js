@@ -195,9 +195,13 @@ restored.subscribe((saved) => {
   filterAccounts.set(saved.accounts);
 });
 
-// Show the transactions behind a merchant or chart segment, on top of any
-// filters already set
-export function drillDown({ merchantId, categoryId, month }) {
+// The merchant, category or month whose transactions are open over the page
+export const drill = writable(null);
+export const drillDown = (target) => drill.set(target);
+
+// Leave the page for the full list, on top of any filters already set
+export function openInTransactions({ merchantId, categoryId, month }) {
+  drill.set(null);
   saveState(snapshotFilters());
   if (merchantId) filterMerchant.set(byId(merchants, merchantId));
   if (categoryId) filterCategory.set(byId(categories, categoryId));

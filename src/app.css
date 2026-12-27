@@ -731,6 +731,59 @@ button.desc-toggle {
   }
 }
 
+/* ── Drill-down dialog ──────────────────────────────── */
+.drill {
+  width: min(640px, calc(100vw - 2 * var(--s3)));
+  max-height: 85vh;
+  margin: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+.drill[open] {
+  display: flex;
+}
+.drill::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.drill-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+}
+.drill header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+.drill ul {
+  min-height: 0;
+  overflow-y: auto;
+}
+.drill li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--s3);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.drill li.muted {
+  display: block;
+}
+.drill-desc {
+  overflow-wrap: anywhere;
+}
+
+.drill footer button {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 /* The welcome alert matches the width of the page under it */
 .welcome {
   max-width: 1200px;

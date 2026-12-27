@@ -1,10 +1,11 @@
 <script>
   import { onMount, tick } from 'svelte';
   import { view } from './stores/nav.js';
-  import { loadAll, loaded, transactions } from './stores/data.js';
+  import { loadAll, loaded, transactions, drill } from './stores/data.js';
 
   import Header from './components/layout/Header.svelte';
   import Sidebar from './components/layout/Sidebar.svelte';
+  import DrillDown from './components/ui/DrillDown.svelte';
   import WelcomeAlert from './components/ui/WelcomeAlert.svelte';
 
   import Dashboard from './components/views/Dashboard.svelte';
@@ -19,9 +20,13 @@
   const narrow = '(max-width: 899px)';
   let menuOpen = false;
 
+  // Back and forward change the page underneath, so close the dialog with it
   $: closeOnNavigate($view);
   function closeOnNavigate(current) {
-    if (current) menuOpen = false;
+    if (current) {
+      menuOpen = false;
+      drill.set(null);
+    }
   }
 
   async function toggleMenu() {
@@ -79,3 +84,9 @@
     {/if}
   </main>
 </div>
+
+{#if $drill}
+  {#key $drill}
+    <DrillDown target={$drill} />
+  {/key}
+{/if}
