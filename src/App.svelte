@@ -1,10 +1,11 @@
 <script>
   import { onMount, tick } from 'svelte';
   import { view } from './stores/nav.js';
-  import { loadAll } from './stores/data.js';
+  import { loadAll, loaded, transactions } from './stores/data.js';
 
   import Header from './components/layout/Header.svelte';
   import Sidebar from './components/layout/Sidebar.svelte';
+  import WelcomeAlert from './components/ui/WelcomeAlert.svelte';
 
   import Dashboard from './components/views/Dashboard.svelte';
   import Transactions from './components/views/Transactions.svelte';
@@ -58,6 +59,9 @@
     ></button>
   {/if}
   <main class="content" inert={menuOpen}>
+    {#if $loaded && $transactions.length === 0}
+      <WelcomeAlert />
+    {/if}
     {#if $view === 'dashboard'}
       <Dashboard />
     {:else if $view === 'transactions'}

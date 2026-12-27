@@ -43,6 +43,8 @@ export const accounts = writable([]);
 export const filterAccounts = writable([]); // account ids, [] for All
 export const tags = writable([]); // [{ id, txId, categoryId }]
 export const uploads = writable([]);
+// Stops "no data" messages flashing before the first load finishes
+export const loaded = writable(false);
 
 // One direct category per transaction. Older data may hold several rows for one
 // transaction; the most recently added (highest id) wins.
@@ -312,6 +314,7 @@ export async function loadAll() {
   filterCategory.update((selected) =>
     selected === 'uncategorized' ? selected : reselect(cats)(selected)
   );
+  loaded.set(true);
 }
 
 export async function setTransfer(txId, override) {

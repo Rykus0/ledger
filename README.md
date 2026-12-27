@@ -1,77 +1,25 @@
-# Ledger
+# Ledger mobile update
 
-A local personal finance dashboard. Runs entirely in the browser — no server, no database setup. Data lives in IndexedDB.
+Copy `public/` and `src/components/MobileNav.svelte` into the project.
+If you already have a web manifest (or use vite-plugin-pwa), put these icon entries in it instead of adding a second one.
 
-## Quick start
+## index.html (inside <head>; replace any existing viewport tag)
 
-Requires Node.js 20.19+ or 22.12+.
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icons/icon-180.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+    <meta name="theme-color" content="#f3ead7">
 
-```bash
-pnpm install
-pnpm dev          # opens http://localhost:5173
-```
+## App.svelte (adapt names to yours)
 
-## Scripts
+    import MobileNav from './components/MobileNav.svelte';
 
-| Command         | What it does                           |
-| --------------- | -------------------------------------- |
-| `pnpm dev`      | Start Vite dev server (auto-opens app) |
-| `pnpm build`    | Build for production into `dist/`      |
-| `pnpm preview`  | Serve the production build locally     |
-| `pnpm check`    | Svelte type / lint check               |
-| `pnpm clean`    | Delete `dist/`                         |
-| `pnpm reset-db` | Print instructions to wipe IndexedDB   |
+    <MobileNav items={views} current={view} on:navigate={(e) => (view = e.detail)} />
 
-## CSV format
+`views` is `[{ id, label }, ...]`. Hide your existing nav on small screens:
 
-Any CSV with a header row works. After choosing a file, map each column to a
-Ledger column or skip it. Date, Description and either Debit, Credit or a signed
-Amount are required. Webster Bank columns are preselected:
+    @media (max-width: 720px) { .your-nav { display: none; } }
 
-```
-Date, ReferenceNo., Type, Description, Debit, Credit, CheckNumber, Balance
-```
-
-Upload files via the **Data / Uploads** view. Multiple files can be uploaded and individually removed.
-
-## Project structure
-
-```
-src/
-  lib/
-    database.js          IndexedDB layer (idb)
-    csv.js         PapaParse wrapper
-    format.js      Currency / date helpers
-  stores/
-    nav.js         Active view store
-    data.js        All app state + DB actions
-  components/
-    layout/
-      Header.svelte
-      Sidebar.svelte
-    views/
-      Dashboard.svelte
-      Transactions.svelte
-      Categories.svelte
-      Uploads.svelte
-    charts/
-      SpendingByMonth.svelte
-      SpendingByCategory.svelte
-  App.svelte
-  main.js
-  app.css
-scripts/
-  clean.js
-  reset-database.js
-```
-
-## Resetting data
-
-Open the browser console and run:
-
-```js
-indexedDB.deleteDatabase('ledger');
-location.reload();
-```
-
-Or use DevTools → Application → IndexedDB → right-click → Delete database.
+## Seeing the new icon
+Remove the old home screen shortcut and add it again; phones cache icons.

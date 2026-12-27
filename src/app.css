@@ -674,6 +674,25 @@ button.desc-toggle {
   --tone: var(--warn);
 }
 
+/* The welcome alert matches the width of the page under it */
+.welcome {
+  max-width: 1200px;
+  margin: 0 auto var(--s4);
+}
+.content:has(.uploads) .welcome {
+  max-width: 720px;
+}
+.content:has(.transactions) .welcome {
+  max-width: none;
+}
+/* Without this the empty table page would scroll by the alert's height */
+.content:has(.welcome) .transactions {
+  height: auto;
+}
+.welcome a {
+  color: var(--accent);
+}
+
 /* ── Page details ───────────────────────────────────── */
 .filter {
   margin-bottom: var(--s3);
