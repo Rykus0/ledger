@@ -38,7 +38,7 @@
 
 <details>
   <summary>Add a bill or income by hand</summary>
-  <div class="form">
+  <form class="form" on:submit|preventDefault={add}>
     <input placeholder="Name" aria-label="Name" bind:value={name} />
     <select aria-label="Bill or income" bind:value={kind}>
       <option value="bill">Bill</option>
@@ -68,6 +68,6 @@
       {/each}
     </select>
     <label>Next date <input type="date" bind:value={dueDate} /></label>
-    <Button prominence="primary" disabled={!valid} on:click={add}>Add</Button>
-  </div>
+    <Button type="submit" prominence="primary" disabled={!valid}>Add</Button>
+  </form>
 </details>

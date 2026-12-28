@@ -16,6 +16,7 @@
   let open = false;
   let query = '';
   let active = 0;
+  let browsed = false; // arrow keys used since opening
   let saving = false;
   let error = '';
 
@@ -49,6 +50,7 @@
     open = true;
     query = '';
     active = 0;
+    browsed = false;
     await tick();
     list?.scrollIntoView({ block: 'nearest' });
   }
@@ -84,6 +86,7 @@
 
   async function move(step) {
     if (!open) return show();
+    browsed = true;
     active = (active + step + options.length) % (options.length || 1);
     await tick();
     list?.children[active]?.scrollIntoView({ block: 'nearest' });
@@ -94,6 +97,8 @@
       event.preventDefault();
       move(event.key === 'ArrowDown' ? 1 : -1);
     } else if (event.key === 'Enter' && open) {
+      // Just tabbing through leaves the list untouched: let the form submit
+      if (!typed && !browsed) return close();
       event.preventDefault();
       if (options[active]) pick(options[active]);
     } else if (event.key === 'Escape' && open) {

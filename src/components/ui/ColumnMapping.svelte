@@ -53,7 +53,12 @@
     rows.find((row) => row[header]?.trim())?.[header] ?? '';
 </script>
 
-<section class="mapping" aria-label="Map columns">
+<form
+  class="mapping"
+  aria-label="Map columns"
+  on:submit|preventDefault={() =>
+    dispatch('import', { rows: mapped, account, mapping, invert })}
+>
   <h3>Map columns: {fileName}</h3>
   <p class="muted">{rows.length} rows found.</p>
 
@@ -144,10 +149,9 @@
 
   <div class="actions">
     <Button
+      type="submit"
       prominence="primary"
       disabled={mapped.length === 0 || !account}
-      on:click={() =>
-        dispatch('import', { rows: mapped, account, mapping, invert })}
     >
       Import {mapped.length} rows
     </Button>
@@ -155,4 +159,4 @@
       Cancel
     </Button>
   </div>
-</section>
+</form>

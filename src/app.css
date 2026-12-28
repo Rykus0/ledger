@@ -103,8 +103,7 @@ ul {
 .credit:not(p),
 td.r,
 .amount,
-.spend,
-.cat-spend,
+.card-spend,
 .summary strong,
 .totals strong {
   white-space: nowrap;
@@ -459,12 +458,12 @@ button.nav-btn.active {
 .controls,
 .kpi-row,
 .charts-row,
-.display-row,
 .edit-row,
 .actions,
 .backup-actions,
 .upload-row,
 .cat-row,
+.card-row,
 .toolbar,
 .tag-cell,
 .transactions header,
@@ -486,7 +485,6 @@ button.nav-btn.active {
 .name-input,
 .form input[type='text'],
 .info,
-.cat-name,
 .filename,
 .kpi,
 .chart-box {
@@ -668,6 +666,37 @@ button.desc-toggle {
 }
 .alert.warning {
   --tone: var(--warn);
+}
+
+/* ── Merchant and category cards ────────────────────── */
+.card-row {
+  flex-wrap: nowrap;
+}
+.card-main {
+  flex: 1 1 8rem;
+  min-width: min-content; /* never squeeze the amount */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.card-main .tag {
+  margin-top: var(--s1);
+  border-radius: 12px; /* a long name that wraps is not a circle */
+}
+/* Narrow cards stack the buttons, still against the right edge */
+.card-side,
+.card-actions {
+  display: flex;
+  gap: var(--s2);
+}
+.card-side {
+  flex-direction: column;
+  align-items: flex-end;
+}
+.card-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* ── Autocomplete ───────────────────────────────────── */
@@ -1171,10 +1200,6 @@ button.desc-toggle {
   .upload-row {
     flex-direction: column;
     align-items: stretch;
-  }
-  .item,
-  .cat-row {
-    flex-wrap: wrap;
   }
 }
 

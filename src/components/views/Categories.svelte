@@ -11,23 +11,25 @@
     drillDown,
   } from '../../stores/data.js';
   import { usd, generateRandomColor } from '../../lib/format.js';
+  import Button from '../ui/Button.svelte';
   import SpendingByCategory from '../charts/SpendingByCategory.svelte';
 
   let name = '';
   let color = generateRandomColor();
   let editingId = null;
+  let editName = '';
+  let editColor = '';
 
   async function create() {
     if (!name.trim()) return;
     await addCategory(name.trim(), color);
     name = '';
     color = generateRandomColor(); // Reset color after adding
-    editingId = null;
   }
 
   async function saveCategory() {
-    if (!editingId) return;
-    await updateCategory(editingId, name.trim(), color);
+    if (!editingId || !editName.trim()) return;
+    await updateCategory(editingId, editName.trim(), editColor);
     editingId = null;
   }
 
@@ -42,7 +44,7 @@
     const linked = $merchants.filter(
       (m) => m.categoryId === category.id
     ).length;
-    const message = `Remove category "${category.name}"? This can't be undone. It is set directly on ${tagged} transaction(s) and assigned to ${linked} merchant(s).`;
+    const message = `Delete category "${category.name}"? This can't be undone. It is set directly on ${tagged} transaction(s) and assigned to ${linked} merchant(s).`;
     if (confirm(message)) await removeCategory(category.id);
   }
 
@@ -81,23 +83,31 @@
     <div class="cat-list">
       {#each $categories as cat (cat.id)}
         {#if editingId === cat.id}
-          <div class="cat-row edit-mode">
+          <form
+            class="cat-row edit-mode"
+            on:submit|preventDefault={saveCategory}
+          >
             <input
-              bind:value={name}
+              bind:value={editName}
+              aria-label="Category name"
               placeholder="Category name..."
               class="name-input"
+              required
+              on:keydown={(event) => {
+                if (event.key === 'Escape') cancelEdit();
+              }}
             />
             <label class="color-wrap">
-              <input type="color" bind:value={color} />
+              <input type="color" bind:value={editColor} />
               <span class="muted">Color</span>
             </label>
-            <button class="primary" on:click={saveCategory}>Save</button>
-            <button class="secondary" on:click={cancelEdit}>Cancel</button>
-          </div>
+            <Button type="submit" prominence="primary">Save</Button>
+            <Button on:click={cancelEdit}>Cancel</Button>
+          </form>
         {:else}
-          <div class="cat-row">
+          <div class="cat-row card-row">
             <span class="swatch" style="background:{cat.color}"></span>
-            <span class="cat-name">
+            <div class="card-main">
               <button
                 class="link"
                 title="Show transactions"
@@ -105,21 +115,24 @@
               >
                 {cat.name}
               </button>
-            </span>
-            <span class="cat-spend muted"
-              >{usd(spendForCategory(cat.id, $effectiveTags, $reportTxs))} spent</span
-            >
-            <button
-              class="edit"
-              on:click={() => {
-                editingId = cat.id;
-                name = cat.name;
-                color = cat.color;
-              }}>Edit</button
-            >
-            <button class="del" on:click={() => confirmRemove(cat)}
-              >Remove</button
-            >
+              <span class="card-spend muted">
+                {usd(spendForCategory(cat.id, $effectiveTags, $reportTxs))} spent
+              </span>
+            </div>
+            <div class="card-side">
+              <div class="card-actions">
+                <Button
+                  on:click={() => {
+                    editingId = cat.id;
+                    editName = cat.name;
+                    editColor = cat.color;
+                  }}>Edit</Button
+                >
+                <Button prominence="urgent" on:click={() => confirmRemove(cat)}
+                  >Delete</Button
+                >
+              </div>
+            </div>
           </div>
         {/if}
       {:else}

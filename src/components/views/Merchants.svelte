@@ -111,10 +111,6 @@
     newColor = generateRandomColor();
   }
 
-  function handleKeyDown(event) {
-    if (event.key === 'Enter') handleAdd();
-  }
-
   function startEdit(merchant) {
     editingId = merchant.id;
     editName = merchant.name;
@@ -143,12 +139,12 @@
   <h2>Merchants</h2>
 
   <!-- Add new merchant -->
-  <div class="form merchant-form">
+  <form class="form merchant-form" on:submit|preventDefault={handleAdd}>
     <input
       type="text"
       placeholder="Merchant name"
       bind:value={newName}
-      on:keydown={handleKeyDown}
+      required
     />
     <Combobox
       label="Merchant category"
@@ -159,12 +155,16 @@
       on:change={(event) => (newCategoryId = event.detail)}
     />
     <input type="color" bind:value={newColor} />
-    <Button on:click={handleAdd} prominence="primary">Add Merchant</Button>
-  </div>
+    <Button type="submit" prominence="primary">Add Merchant</Button>
+  </form>
 
   <!-- Merge panel -->
   {#if checkedIds.length > 0}
-    <section class="merge" aria-label="Merge merchants">
+    <form
+      class="merge"
+      aria-label="Merge merchants"
+      on:submit|preventDefault={handleMerge}
+    >
       {#if selected.length < 2}
         <p class="muted">Select at least one more merchant to merge.</p>
       {:else}
@@ -213,7 +213,7 @@
 
       <div class="actions">
         {#if selected.length >= 2}
-          <Button prominence="primary" on:click={handleMerge}>
+          <Button type="submit" prominence="primary">
             Merge into {target.name}
           </Button>
         {/if}
@@ -221,7 +221,7 @@
           Clear selection
         </Button>
       </div>
-    </section>
+    </form>
   {/if}
 
   <!-- Merchants list -->
@@ -258,13 +258,13 @@
             <div class="item">
               {#if editingId === merchant.id}
                 <!-- Edit mode -->
-                <div class="edit-row">
+                <form class="edit-row" on:submit|preventDefault={handleSave}>
                   <input
                     type="text"
                     value={editName}
                     on:input={(event) => (editName = event.target.value)}
+                    required
                     on:keydown={(event) => {
-                      if (event.key === 'Enter') handleSave();
                       if (event.key === 'Escape') cancelEdit();
                     }}
                   />
@@ -277,36 +277,33 @@
                     on:change={(event) => (editCategoryId = event.detail)}
                   />
                   <input type="color" bind:value={editColor} />
-                  <Button prominence="primary" on:click={handleSave}
-                    >Save</Button
-                  >
+                  <Button type="submit" prominence="primary">Save</Button>
                   <Button prominence="secondary" on:click={cancelEdit}
                     >Cancel</Button
                   >
-                </div>
+                </form>
               {:else}
                 <!-- Display mode -->
-                <div class="display-row">
+                <div class="card-row">
                   <input
                     type="checkbox"
                     aria-label="Select {merchant.name} for merging"
                     checked={checkedIds.includes(merchant.id)}
                     on:change={() => toggleChecked(merchant.id)}
                   />
-                  <div
-                    class="color-badge"
-                    style="background-color: {merchant.color}"
-                  />
-                  <div class="info">
-                    <div class="name">
-                      <button
-                        class="link"
-                        title="Show transactions"
-                        on:click={() => drillDown({ merchantId: merchant.id })}
-                      >
-                        {merchant.name}
-                      </button>
-                    </div>
+                  <span class="swatch" style="background:{merchant.color}"
+                  ></span>
+                  <div class="card-main">
+                    <button
+                      class="link"
+                      title="Show transactions"
+                      on:click={() => drillDown({ merchantId: merchant.id })}
+                    >
+                      {merchant.name}
+                    </button>
+                    <span class="card-spend muted">
+                      {usd(spendForMerchant(merchant.id, $reportTxs))} spent
+                    </span>
                     {#if categoryNames.has(merchant.categoryId)}
                       <span
                         class="tag"
@@ -315,23 +312,17 @@
                         {categoryNames.get(merchant.categoryId)}
                       </span>
                     {/if}
-                    <div class="spend">
-                      {usd(spendForMerchant(merchant.id, $reportTxs))}
-                    </div>
                   </div>
-                  <div class="actions">
-                    <Button
-                      prominence="secondary"
-                      on:click={() => startEdit(merchant)}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      prominence="urgent"
-                      on:click={() => handleDelete(merchant.id)}
-                    >
-                      Delete
-                    </Button>
+                  <div class="card-side">
+                    <div class="card-actions">
+                      <Button on:click={() => startEdit(merchant)}>Edit</Button>
+                      <Button
+                        prominence="urgent"
+                        on:click={() => handleDelete(merchant.id)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
                 </div>
               {/if}
