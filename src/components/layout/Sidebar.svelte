@@ -12,6 +12,7 @@
     filterCategory,
     hasActiveFilters,
     clearFilters,
+    alertTabs,
   } from '../../stores/data.js';
   import { MONTHS } from '../../lib/format.js';
   import MerchantPicker from '../ui/MerchantPicker.svelte';
@@ -41,6 +42,9 @@
         on:click={() => navigate(item.id)}
       >
         {item.label}
+        {#if $alertTabs.has(item.id)}
+          <span class="alert-icon" aria-label="Alert">!</span>
+        {/if}
       </button>
     {/each}
   </nav>

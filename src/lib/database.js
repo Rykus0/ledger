@@ -1,10 +1,18 @@
-import { openDB } from 'idb';
+import { deleteDB, openDB } from 'idb';
 import { generateRandomColor } from './format.js';
 import { STORES } from './backup.js';
 
 const DB_NAME = 'ledger';
 const DB_VERSION = 7;
 let _database = null;
+
+export async function resetDatabase() {
+  if (_database) {
+    _database.close();
+    _database = null;
+  }
+  await deleteDB(DB_NAME);
+}
 
 export async function getDB() {
   if (_database) return _database;

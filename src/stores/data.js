@@ -29,6 +29,7 @@ import {
   saveRecurring,
   deleteRecurring,
   replaceAll,
+  resetDatabase,
 } from '../lib/database.js';
 import { classify, countable } from '../lib/transfers.js';
 import { serializeBackup } from '../lib/backup.js';
@@ -45,6 +46,114 @@ export const tags = writable([]); // [{ id, txId, categoryId }]
 export const uploads = writable([]);
 // Stops "no data" messages flashing before the first load finishes
 export const loaded = writable(false);
+
+export const alerts = writable([]);
+
+export function setAlert(alert) {
+  alerts.update((current) => [
+    ...current.filter((item) => item.key !== alert.key),
+    alert,
+  ]);
+}
+
+export function dismissAlert(key) {
+  alerts.update((current) => current.filter((item) => item.key !== key));
+}
+
+export function clearAlert(key) {
+  dismissAlert(key);
+}
+
+export function reportDatabaseError(error) {
+  const isVersionError = error?.name === 'VersionError';
+  const isQuotaError =
+    error?.name === 'QuotaExceededError' ||
+    error?.name === 'NS_ERROR_DOM_QUOTA_REACHED';
+  const isBlockedError =
+    error?.name === 'SecurityError' || error?.name === 'InvalidStateError';
+
+  let title = 'Ledger could not load the database';
+  let message = error?.message || 'An unknown database error occurred.';
+  let actions = [
+    {
+      label: 'Retry',
+      handler: () => loadAll(),
+    },
+  ];
+
+  if (isVersionError) {
+    title = 'The database is from a newer version of Ledger';
+    message =
+      'This copy of Ledger is too old for the saved database. Reload to load the latest app, or downgrade the database if you cannot upgrade.';
+    actions = [
+      {
+        label: 'Reload latest app',
+        handler: () => globalThis.location?.reload(),
+      },
+      {
+        label: 'Delete database',
+        handler: () => purgeDatabase(),
+      },
+    ];
+  } else if (isQuotaError) {
+    title = 'There is not enough browser storage';
+    message =
+      'Free some browser storage, then retry. If the database is damaged, you can purge it and start again.';
+    actions.push({
+      label: 'Purge data',
+      handler: () => purgeDatabase(),
+    });
+  } else if (isBlockedError) {
+    title = 'Browser storage is blocked';
+    message =
+      'Allow this site to store data in your browser, then retry. If storage remains unavailable, purge the database and start again.';
+    actions.push({
+      label: 'Purge data',
+      handler: () => purgeDatabase(),
+    });
+  } else {
+    actions.push({
+      label: 'Purge data',
+      handler: () => purgeDatabase(),
+    });
+  }
+
+  setAlert({
+    key: 'database',
+    tabs: [
+      'dashboard',
+      'transactions',
+      'categories',
+      'merchants',
+      'uploads',
+      'recurring',
+      'compare',
+    ],
+    title,
+    message,
+    actions,
+  });
+}
+
+export async function purgeDatabase() {
+  if (
+    !globalThis.confirm?.(
+      'Purge all Ledger data and start again? This permanently deletes the database and cannot be undone.'
+    )
+  ) {
+    return;
+  }
+  await resetDatabase();
+  globalThis.location?.reload();
+}
+
+export const alertTabs = derived(alerts, ($alerts) => {
+  const tabs = new Set();
+  for (const alert of $alerts) {
+    for (const tab of alert.tabs) tabs.add(tab);
+  }
+  return tabs;
+});
 
 // One direct category per transaction. Older data may hold several rows for one
 // transaction; the most recently added (highest id) wins.
@@ -290,35 +399,42 @@ const reselect = (records) => (selected) =>
 
 // ── Load everything from IndexedDB ──────────────────────────────────
 export async function loadAll() {
-  const [txs, cats, tgs, ups, mercs] = await Promise.all([
-    getTransactions(),
-    getCategories(),
-    getAllTags(),
-    getUploads(),
-    getMerchants(),
-  ]);
-  const accts = await getAccounts();
-  accounts.set(accts);
-  filterAccounts.update((selected) =>
-    selected.filter((id) => accts.some((a) => a.id === id))
-  );
-  transactions.set(classify(txs, accts));
-  categories.set(cats);
-  tags.set(tgs);
-  uploads.set(ups);
-  merchants.set(mercs);
-  recurring.set(await getRecurring());
+  try {
+    const [txs, cats, tgs, ups, mercs] = await Promise.all([
+      getTransactions(),
+      getCategories(),
+      getAllTags(),
+      getUploads(),
+      getMerchants(),
+    ]);
+    const accts = await getAccounts();
+    accounts.set(accts);
+    filterAccounts.update((selected) =>
+      selected.filter((id) => accts.some((a) => a.id === id))
+    );
+    transactions.set(classify(txs, accts));
+    categories.set(cats);
+    tags.set(tgs);
+    uploads.set(ups);
+    merchants.set(mercs);
+    recurring.set(await getRecurring());
 
-  // A selected year with no data left would hide everything with no chip to clear it
-  const years = new Set(txs.map((tx) => tx.year));
-  filterYear.update((selected) => selected.filter((y) => years.has(y)));
+    // A selected year with no data left would hide everything with no chip to clear it
+    const years = new Set(txs.map((tx) => tx.year));
+    filterYear.update((selected) => selected.filter((y) => years.has(y)));
 
-  // Records are new objects after a reload; drop selections that were removed
-  filterMerchant.update(reselect(mercs));
-  filterCategory.update((selected) =>
-    selected === 'uncategorized' ? selected : reselect(cats)(selected)
-  );
-  loaded.set(true);
+    // Records are new objects after a reload; drop selections that were removed
+    filterMerchant.update(reselect(mercs));
+    filterCategory.update((selected) =>
+      selected === 'uncategorized' ? selected : reselect(cats)(selected)
+    );
+    clearAlert('database');
+    loaded.set(true);
+  } catch (error) {
+    loaded.set(false);
+    reportDatabaseError(error);
+    throw error;
+  }
 }
 
 export async function setTransfer(txId, override) {

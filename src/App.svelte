@@ -1,12 +1,19 @@
 <script>
   import { onMount, tick } from 'svelte';
   import { view } from './stores/nav.js';
-  import { loadAll, loaded, transactions, drill } from './stores/data.js';
+  import {
+    loadAll,
+    loaded,
+    transactions,
+    drill,
+    alerts,
+  } from './stores/data.js';
 
   import Header from './components/layout/Header.svelte';
   import Sidebar from './components/layout/Sidebar.svelte';
   import DrillDown from './components/ui/DrillDown.svelte';
   import WelcomeAlert from './components/ui/WelcomeAlert.svelte';
+  import ErrorAlert from './components/ui/ErrorAlert.svelte';
 
   import Dashboard from './components/views/Dashboard.svelte';
   import Transactions from './components/views/Transactions.svelte';
@@ -45,7 +52,7 @@
   }
 
   onMount(() => {
-    loadAll();
+    loadAll().catch(() => {});
     // Widening the window turns the drawer back into a fixed sidebar
     const query = globalThis.matchMedia(narrow);
     query.addEventListener('change', closeMenu);
@@ -64,6 +71,9 @@
     ></button>
   {/if}
   <main class="content" inert={menuOpen}>
+    {#each $alerts as alert (alert.key)}
+      <ErrorAlert {alert} />
+    {/each}
     {#if $loaded && $transactions.length === 0}
       <WelcomeAlert />
     {/if}

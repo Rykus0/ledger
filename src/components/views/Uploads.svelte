@@ -9,6 +9,8 @@
     saveAccount,
     moveUpload,
     restoreBackup,
+    setAlert,
+    clearAlert,
   } from '../../stores/data.js';
   import { parseCSVFile } from '../../lib/csv.js';
   import { parseBackup } from '../../lib/backup.js';
@@ -28,26 +30,59 @@
     status = results.join(' ');
   }
 
+  function reportUploadError(title, message) {
+    setAlert({
+      key: 'upload',
+      tabs: ['uploads'],
+      title,
+      message,
+      actions: [],
+    });
+  }
+
+  function isDatabaseError(error) {
+    return [
+      'VersionError',
+      'QuotaExceededError',
+      'NS_ERROR_DOM_QUOTA_REACHED',
+      'SecurityError',
+      'InvalidStateError',
+    ].includes(error?.name);
+  }
+
   async function handleFiles(files) {
     if (queue.length === 0) results = [];
     status = results.join(' ');
     for (const file of files) {
       if (!file.name.toLowerCase().endsWith('.csv')) {
         report(`${file.name}: only CSV files are supported.`);
+        reportUploadError(
+          'That file is not a CSV',
+          `Choose a Webster Bank .csv export. ${file.name} was not imported.`
+        );
         continue;
       }
       try {
         const rows = await parseCSVFile(file);
         if (rows.length === 0) {
           report(`${file.name}: no rows found.`);
+          reportUploadError(
+            'The CSV has no transactions',
+            `Check that ${file.name} is a Webster Bank export with transaction rows, then choose it again.`
+          );
           continue;
         }
+        clearAlert('upload');
         const headers = Object.keys(rows[0]).filter(
           (header) => header !== '__parsed_extra'
         );
         queue = [...queue, { id: nextId++, name: file.name, headers, rows }];
       } catch (error) {
         report(`${file.name}: error: ${error.message}`);
+        reportUploadError(
+          'The CSV could not be read',
+          `Check that ${file.name} is a valid Webster Bank CSV export. ${error.message}`
+        );
       }
     }
   }
@@ -60,8 +95,15 @@
       const { added, skipped } = await importCSV(rows, file.name, accountId);
       const note = skipped ? ` Skipped ${skipped} already imported.` : '';
       report(`${file.name}: imported ${added} transactions.${note}`);
+      clearAlert('upload');
     } catch (error) {
       report(`${file.name}: error: ${error.message}`);
+      if (!isDatabaseError(error)) {
+        reportUploadError(
+          'The upload could not be completed',
+          'No transactions were added. Check the CSV and account mapping, then try the file again.'
+        );
+      }
     } finally {
       queue = queue.filter((waiting) => waiting.id !== file.id);
       loading = false;
@@ -75,7 +117,17 @@
 
   async function confirmRemove(upload) {
     const message = `Remove "${upload.fileName}" and its ${upload.rowCount} transactions? This can't be undone. Rows skipped as duplicates in later files will be removed too.`;
-    if (confirm(message)) await removeUpload(upload.id);
+    if (confirm(message)) {
+      try {
+        await removeUpload(upload.id);
+        clearAlert('upload');
+      } catch (error) {
+        reportUploadError(
+          'The upload could not be removed',
+          `${error.message} The upload was not removed. Retry, or restore the database from a backup if it remains unavailable.`
+        );
+      }
+    }
   }
 
   let backupStatus = '';
@@ -96,6 +148,10 @@
       backupStatus = `Saved ${link.download} to your downloads.`;
     } catch (error) {
       backupStatus = `Backup failed: ${error.message}`;
+      reportUploadError(
+        'The backup could not be downloaded',
+        'Keep the app open and retry. If browser storage is unavailable, allow site storage or restore from an existing backup.'
+      );
     } finally {
       busy = false;
     }
@@ -117,6 +173,10 @@
       status = '';
     } catch (error) {
       backupStatus = `Restore failed, nothing was changed. ${error.message}`;
+      reportUploadError(
+        'The backup could not be restored',
+        'Choose a valid Ledger backup file and try again. No existing data was changed.'
+      );
     } finally {
       busy = false;
     }
