@@ -1,7 +1,7 @@
 <script>
   import {
     reportTxs,
-    subcategories,
+    categories,
     merchants,
     effectiveTags,
     summary,
@@ -11,6 +11,9 @@
   import SpendingByMonth from '../charts/SpendingByMonth.svelte';
   import SpendingByCategory from '../charts/SpendingByCategory.svelte';
   import SpendingByMerchant from '../charts/SpendingByMerchant.svelte';
+
+  let selectedCategoryId = null;
+  let selectedCategoryName = '';
 
   // Top merchants by spend
   $: topMerchants = $merchants
@@ -58,11 +61,28 @@
       <SpendingByMonth txs={$reportTxs} />
     </div>
     <div class="chart-box">
-      <h3>By Category</h3>
+      <h3>
+        By Category
+        {#if selectedCategoryId !== null}
+          &gt;
+          <button
+            class="link chart-category-button"
+            aria-label="Back to all categories"
+            on:click={() => (selectedCategoryId = null)}
+          >
+            {selectedCategoryName}<span
+              class="chart-clear-icon"
+              aria-hidden="true">×</span
+            >
+          </button>
+        {/if}
+      </h3>
       <SpendingByCategory
         txs={$reportTxs}
-        cats={$subcategories}
+        cats={$categories}
         tags={$effectiveTags}
+        bind:selectedCategoryId
+        bind:selectedCategoryName
       />
     </div>
   </div>

@@ -629,6 +629,21 @@ button.desc-toggle {
 .hidden {
   display: none;
 }
+.chart-category-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.chart-category-button .chart-clear-icon {
+  display: inline-grid;
+  width: 1.25em;
+  height: 1.25em;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.85em;
+  line-height: 1;
+}
 @media (min-width: 1200px) {
   .layout {
     display: grid;
@@ -725,6 +740,19 @@ button.desc-toggle {
 }
 .subcategory-row:active {
   cursor: grabbing;
+}
+.category-group.drag-target {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.drop-zone {
+  padding: var(--s2);
+  border: 2px dashed var(--accent);
+  border-radius: var(--r-sm);
+  color: var(--accent);
+  background: var(--surface);
+  text-align: center;
+  font-weight: 600;
 }
 .card-main {
   flex: 1 1 8rem;

@@ -39,10 +39,14 @@ import { extractMerchant } from '../lib/parse.js';
 export const transactions = writable([]); // Initialize with empty array to ensure iterability
 export const categories = writable([]);
 export const topLevelCategories = derived(categories, ($categories) =>
-  $categories.filter((category) => category.parentId == null)
+  $categories
+    .filter((category) => category.parentId == null)
+    .toSorted((a, b) => a.name.localeCompare(b.name))
 );
 export const subcategories = derived(categories, ($categories) =>
-  $categories.filter((category) => category.parentId != null)
+  $categories
+    .filter((category) => category.parentId != null)
+    .toSorted((a, b) => a.name.localeCompare(b.name))
 );
 export const merchants = writable([]);
 export const recurring = writable([]);

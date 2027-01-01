@@ -2,6 +2,7 @@
   import {
     topLevelCategories,
     subcategories,
+    categories,
     effectiveTags,
     reportTxs,
     merchants,
@@ -24,6 +25,9 @@
   let editColor = '';
   let editParentId = null;
   let draggedSubcategoryId = null;
+  let dragOverCategoryId = null;
+  let selectedCategoryId = null;
+  let selectedCategoryName = '';
 
   async function createCategory() {
     if (!categoryName.trim()) return;
@@ -53,6 +57,22 @@
     event.dataTransfer.setData('text/plain', String(subcategoryId));
   }
 
+  function enterDropZone(event, parentId) {
+    event.preventDefault();
+    if (
+      draggedSubcategoryId !== null &&
+      $subcategories.find((candidate) => candidate.id === draggedSubcategoryId)
+        ?.parentId !== parentId
+    ) {
+      dragOverCategoryId = parentId;
+    }
+  }
+
+  function leaveDropZone(event, parentId) {
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    if (dragOverCategoryId === parentId) dragOverCategoryId = null;
+  }
+
   async function moveSubcategory(event, parentId) {
     event.preventDefault();
     const subcategoryId =
@@ -62,6 +82,7 @@
       (candidate) => candidate.id === subcategoryId
     );
     draggedSubcategoryId = null;
+    dragOverCategoryId = null;
     if (!subcategory || subcategory.parentId === parentId) return;
     await updateCategory(
       subcategory.id,
@@ -133,11 +154,28 @@
 
   <div class="layout">
     <div class="chart">
-      <h3>By Subcategory</h3>
+      <h3>
+        By Category
+        {#if selectedCategoryId !== null}
+          &gt;
+          <button
+            class="link chart-category-button"
+            aria-label="Back to all categories"
+            on:click={() => (selectedCategoryId = null)}
+          >
+            {selectedCategoryName}<span
+              class="chart-clear-icon"
+              aria-hidden="true">×</span
+            >
+          </button>
+        {/if}
+      </h3>
       <SpendingByCategory
         txs={$reportTxs}
-        cats={$subcategories}
+        cats={$categories}
         tags={$effectiveTags}
+        bind:selectedCategoryId
+        bind:selectedCategoryName
       />
     </div>
 
@@ -145,11 +183,18 @@
       {#each $topLevelCategories as category (category.id)}
         <div
           class="category-group"
+          class:drag-target={dragOverCategoryId === category.id}
           role="region"
           aria-label="{category.name} subcategories"
-          on:dragover|preventDefault
+          on:dragover={(event) => enterDropZone(event, category.id)}
+          on:dragleave={(event) => leaveDropZone(event, category.id)}
           on:drop={(event) => moveSubcategory(event, category.id)}
         >
+          {#if dragOverCategoryId === category.id}
+            <div class="drop-zone" aria-hidden="true">
+              Drop subcategory here
+            </div>
+          {/if}
           {#if editingId === category.id}
             <form
               class="cat-row edit-mode"
@@ -203,7 +248,9 @@
           </form>
 
           <div class="subcategory-list">
-            {#each $subcategories.filter((item) => item.parentId === category.id) as subcategory (subcategory.id)}
+            {#each $subcategories
+              .filter((item) => item.parentId === category.id)
+              .toSorted( (a, b) => a.name.localeCompare(b.name) ) as subcategory (subcategory.id)}
               {#if editingId === subcategory.id}
                 <form
                   class="cat-row edit-mode subcategory-row"
