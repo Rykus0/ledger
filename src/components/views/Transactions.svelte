@@ -3,6 +3,7 @@
     sortedTxs,
     sortColumn,
     sortDirection,
+    topLevelCategories,
     subcategories,
     merchants,
     directTags,
@@ -177,6 +178,7 @@
                         label="Category"
                         noneLabel={categoryNoneLabel(direct, txMerchant)}
                         items={$subcategories}
+                        groups={$topLevelCategories}
                         value={direct?.categoryId ??
                           txMerchant?.categoryId ??
                           null}
