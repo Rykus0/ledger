@@ -372,6 +372,16 @@ export async function deleteMerchant(id) {
   }
 }
 
+export async function restoreMerchant(merchant, recurringItems = []) {
+  const database = await getDB();
+  const tx = database.transaction(['merchants', 'recurring'], 'readwrite');
+  await tx.objectStore('merchants').put(merchant);
+  for (const item of recurringItems) {
+    await tx.objectStore('recurring').put(item);
+  }
+  await tx.done;
+}
+
 export async function updateTransactionMerchant(txId, merchantId) {
   const database = await getDB();
   const tx = database.transaction('transactions', 'readwrite');

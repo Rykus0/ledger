@@ -17,6 +17,7 @@ import {
   updateMerchant as databaseUpdateMerchant,
   setMerchantCategory as databaseSetMerchantCategory,
   deleteMerchant as databaseDeleteMerchant,
+  restoreMerchant as databaseRestoreMerchant,
   mergeMerchants as databaseMergeMerchants,
   updateTransactionMerchant,
   clearAll,
@@ -861,6 +862,18 @@ export async function addMerchant(name, color, categoryId) {
 
 export async function removeMerchant(id) {
   await databaseDeleteMerchant(id);
+  await loadAll();
+}
+
+export async function removeMerchants(ids) {
+  for (const id of ids) await databaseDeleteMerchant(id);
+  await loadAll();
+}
+
+export async function restoreMerchants(records) {
+  for (const record of records) {
+    await databaseRestoreMerchant(record.merchant, record.recurring);
+  }
   await loadAll();
 }
 

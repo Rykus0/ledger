@@ -1,7 +1,10 @@
 <script>
+  import { onDestroy } from 'svelte';
   import {
     merchants,
     transactions,
+    recurring,
+    topLevelCategories,
     subcategories,
     filteredTxs,
     reportTxs,
@@ -12,6 +15,8 @@
     addMerchant,
     updateMerchant,
     removeMerchant,
+    removeMerchants,
+    restoreMerchants,
     spendForMerchant,
     mergeNameCandidates,
     mergeMerchants,
@@ -31,9 +36,20 @@
 
   $: categoryNames = new Map($subcategories.map((c) => [c.id, c.name]));
   $: categoryColors = new Map($subcategories.map((c) => [c.id, c.color]));
+  $: categoryGroups = $topLevelCategories;
 
   let filterText = '';
   $: needle = filterText.trim().toLowerCase();
+  $: associatedMerchantIds = new Set(
+    $transactions
+      .filter((transaction) => transaction.merchantId != null)
+      .map((transaction) => transaction.merchantId)
+  );
+  $: unusedMerchants = $merchants.filter(
+    (merchant) => !associatedMerchantIds.has(merchant.id)
+  );
+  $: canDeleteUnused =
+    !$hasActiveFilters && needle.length === 0 && unusedMerchants.length > 0;
   // With sidebar filters on, list only merchants that have matching transactions
   $: matchingIds = new Set($filteredTxs.map((tx) => tx.merchantId));
   // Text matches the current or a statement name. The edited row stays put.
@@ -52,6 +68,11 @@
   let chosenTargetId = null;
   let excludedNames = [];
   let mergeError = '';
+  let undoRecords = [];
+  let undoMessage = '';
+  let undoTimeout;
+
+  onDestroy(() => clearTimeout(undoTimeout));
 
   $: selected = $merchants.filter((m) => checkedIds.includes(m.id));
   $: selectedIds = selected.map((m) => m.id);
@@ -132,6 +153,44 @@
       await removeMerchant(id);
     }
   }
+
+  async function handleDeleteUnused() {
+    if (!canDeleteUnused) return;
+    const count = unusedMerchants.length;
+    if (
+      !confirm(
+        `Delete ${count} merchant${count === 1 ? '' : 's'} with no associated transactions?`
+      )
+    ) {
+      return;
+    }
+
+    undoRecords = unusedMerchants.map((merchant) => ({
+      merchant: { ...merchant },
+      recurring: $recurring
+        .filter((item) => item.merchantId === merchant.id)
+        .map((item) => ({ ...item })),
+    }));
+    await removeMerchants(unusedMerchants.map((merchant) => merchant.id));
+    undoMessage = `Deleted ${count} unused merchant${count === 1 ? '' : 's'}.`;
+    clearTimeout(undoTimeout);
+    undoTimeout = setTimeout(() => {
+      undoRecords = [];
+      undoMessage = '';
+    }, 10_000);
+  }
+
+  async function handleUndoDeleteUnused() {
+    if (undoRecords.length === 0) return;
+    clearTimeout(undoTimeout);
+    const count = undoRecords.length;
+    await restoreMerchants(undoRecords);
+    undoRecords = [];
+    undoMessage = `Restored ${count} merchant${count === 1 ? '' : 's'}.`;
+    undoTimeout = setTimeout(() => {
+      undoMessage = '';
+    }, 10_000);
+  }
 </script>
 
 <div class="container">
@@ -149,12 +208,37 @@
       label="Merchant category"
       noneLabel="No category"
       items={$subcategories}
+      groups={categoryGroups}
       value={newCategoryId}
       on:change={(event) => (newCategoryId = event.detail)}
     />
     <input type="color" bind:value={newColor} />
     <Button type="submit" prominence="primary">Add Merchant</Button>
   </form>
+
+  <div class="actions">
+    <Button
+      prominence="urgent"
+      disabled={!canDeleteUnused}
+      on:click={handleDeleteUnused}
+    >
+      Delete {unusedMerchants.length} unused merchant{unusedMerchants.length ===
+      1
+        ? ''
+        : 's'}
+    </Button>
+  </div>
+
+  {#if undoMessage}
+    <p role="status">
+      {undoMessage}
+      {#if undoRecords.length > 0}
+        <button type="button" class="link" on:click={handleUndoDeleteUnused}>
+          Undo
+        </button>
+      {/if}
+    </p>
+  {/if}
 
   <!-- Merge panel -->
   {#if checkedIds.length > 0}
@@ -270,6 +354,7 @@
                     label="Merchant category"
                     noneLabel="No category"
                     items={$subcategories}
+                    groups={categoryGroups}
                     value={editCategoryId}
                     on:change={(event) => (editCategoryId = event.detail)}
                   />

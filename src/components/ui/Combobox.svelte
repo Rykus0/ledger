@@ -2,6 +2,7 @@
   import { createEventDispatcher, tick } from 'svelte';
 
   export let items; // [{ id, name, color }]
+  export let groups = null; // [{ id, name }]
   export let value = null; // id of the chosen item
   export let label;
   export let noneLabel = ''; // offers clearing the choice when set
@@ -23,11 +24,19 @@
   $: selected = items.find((item) => item.id === value);
   $: typed = query.trim();
   $: needle = typed.toLowerCase();
+  $: groupNames = new Map(
+    (groups ?? []).map((group) => [group.id, group.name])
+  );
   // Names starting with the text come first, so Enter picks the likeliest
   $: matches = items
     .filter((item) => item.name.toLowerCase().includes(needle))
     .toSorted(
       (a, b) =>
+        (groups
+          ? (groupNames.get(a.parentId) ?? '').localeCompare(
+              groupNames.get(b.parentId) ?? ''
+            )
+          : 0) ||
         b.name.toLowerCase().startsWith(needle) -
           a.name.toLowerCase().startsWith(needle) ||
         a.name.localeCompare(b.name)
@@ -89,7 +98,9 @@
     browsed = true;
     active = (active + step + options.length) % (options.length || 1);
     await tick();
-    list?.children[active]?.scrollIntoView({ block: 'nearest' });
+    list
+      ?.querySelector(`[data-option-index="${active}"]`)
+      ?.scrollIntoView({ block: 'nearest' });
   }
 
   function onKeydown(event) {
@@ -144,10 +155,16 @@
   {#if open}
     <ul id="{id}-list" role="listbox" aria-label={label} bind:this={list}>
       {#each options as option, index (option.id)}
+        {#if groups && option.parentId != null && (index === 0 || options[index - 1]?.parentId !== option.parentId)}
+          <li role="presentation" class="optgroup-label">
+            {groupNames.get(option.parentId) ?? 'Other'}
+          </li>
+        {/if}
         <!-- Keys are handled by the input, which keeps focus -->
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <li
           id="{id}-{index}"
+          data-option-index={index}
           role="option"
           aria-selected={index === active}
           class:new={option.id === 'new'}
