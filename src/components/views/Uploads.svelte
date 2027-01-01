@@ -17,6 +17,7 @@
   import ColumnMapping from '../ui/ColumnMapping.svelte';
   import Accounts from '../ui/Accounts.svelte';
   import Alert from '../ui/Alert.svelte';
+  import Sync from '../ui/Sync.svelte';
   import { getUploadDateRange } from '../../lib/format.js';
 
   let dragging = false;
@@ -241,6 +242,8 @@
   {/if}
 
   <Accounts />
+
+  <Sync />
 
   <section class="backup">
     <h3>Backup &amp; Restore</h3>

@@ -602,6 +602,55 @@ button.desc-toggle {
   width: 32px;
   height: 32px;
 }
+.sync {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.sync-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s1);
+}
+.sync textarea,
+.sync video {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+.sync textarea {
+  min-height: 120px;
+  padding: var(--s3);
+  resize: vertical;
+  background: var(--surface);
+  color: var(--text);
+  font-family: monospace;
+  font-size: var(--text-sm);
+}
+.sync-qr {
+  align-self: center;
+  width: 320px;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  padding: var(--s2);
+  border-radius: var(--r-sm);
+}
+.sync video {
+  max-height: 320px;
+  object-fit: cover;
+  background: #000;
+}
 .bulk-actions {
   position: relative;
 }
