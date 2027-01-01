@@ -3,7 +3,6 @@
     sortedTxs,
     sortColumn,
     sortDirection,
-    topLevelCategories,
     subcategories,
     merchants,
     directTags,
@@ -20,6 +19,7 @@
   import { direction } from '../../lib/transfers.js';
   import BulkActions from '../ui/BulkActions.svelte';
   import Combobox from '../ui/Combobox.svelte';
+  import CategoryPicker from '../ui/CategoryPicker.svelte';
 
   let selectedTx = null;
 
@@ -173,12 +173,10 @@
                     </div>
                     <div class="field">
                       <label for="category-{tx.id}">Category</label>
-                      <Combobox
+                      <CategoryPicker
                         id="category-{tx.id}"
                         label="Category"
                         noneLabel={categoryNoneLabel(direct, txMerchant)}
-                        items={$subcategories}
-                        groups={$topLevelCategories}
                         value={direct?.categoryId ??
                           txMerchant?.categoryId ??
                           null}

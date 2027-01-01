@@ -7,6 +7,7 @@
   export let label;
   export let noneLabel = ''; // offers clearing the choice when set
   export let create = null; // async (name) => id of the new item
+  export let specialOptions = []; // [{ id, name }]
   export let name = undefined; // submits the chosen id with a form
   export let required = false;
   export let id = `combo-${Math.random().toString(36).slice(2)}`;
@@ -43,11 +44,53 @@
     );
   $: canCreate =
     create && needle && !items.some((i) => i.name.toLowerCase() === needle);
-  $: options = [
-    ...(noneLabel && !needle ? [{ id: null, name: noneLabel }] : []),
-    ...matches,
-    ...(canCreate ? [{ id: 'new', name: `Add “${typed}”` }] : []),
-  ];
+  $: options = buildOptions(
+    matches,
+    specialOptions,
+    groups,
+    noneLabel,
+    needle,
+    canCreate,
+    typed
+  );
+
+  function buildOptions(
+    matchingItems,
+    specialItems,
+    optionGroups,
+    emptyLabel,
+    search,
+    allowCreate,
+    searchText
+  ) {
+    const empty = emptyLabel && !search ? [{ id: null, name: emptyLabel }] : [];
+    const create = allowCreate
+      ? [{ id: 'new', name: `Add “${searchText}”` }]
+      : [];
+    if (!optionGroups) {
+      return [...empty, ...specialItems, ...matchingItems, ...create];
+    }
+
+    const grouped = [];
+    const globalSpecial = specialItems.filter(
+      (option) => option.parentId == null
+    );
+    grouped.push(...globalSpecial);
+    for (const group of optionGroups) {
+      grouped.push(
+        ...[
+          ...matchingItems.filter((item) => item.parentId === group.id),
+          ...specialItems.filter((option) => option.parentId === group.id),
+        ]
+      );
+    }
+    grouped.push(
+      ...matchingItems.filter(
+        (item) => !optionGroups.some((group) => group.id === item.parentId)
+      )
+    );
+    return [...empty, ...grouped, ...create];
+  }
 
   // A required field is only valid once something has been chosen
   $: input?.setCustomValidity(
@@ -79,6 +122,10 @@
     const newName = typed;
     close();
     error = '';
+    if (specialOptions.some((item) => item.id === option.id)) {
+      dispatch('special', option.id);
+      return;
+    }
     if (option.id !== 'new') {
       choose(option.id);
       return;
@@ -168,6 +215,9 @@
           role="option"
           aria-selected={index === active}
           class:new={option.id === 'new'}
+          class:special={option.id === 'new-category' ||
+            (typeof option.id === 'string' &&
+              option.id.startsWith('new-subcategory-'))}
           on:mousedown|preventDefault
           on:mousemove={() => (active = index)}
           on:click|preventDefault={() => pick(option)}

@@ -4,7 +4,6 @@
     merchants,
     transactions,
     recurring,
-    topLevelCategories,
     subcategories,
     filteredTxs,
     reportTxs,
@@ -23,7 +22,7 @@
   } from '../../stores/data.js';
   import { usd, generateRandomColor } from '../../lib/format.js';
   import Button from '../ui/Button.svelte';
-  import Combobox from '../ui/Combobox.svelte';
+  import CategoryPicker from '../ui/CategoryPicker.svelte';
   import SpendingByMerchant from '../charts/SpendingByMerchant.svelte';
 
   let newName = '';
@@ -36,7 +35,6 @@
 
   $: categoryNames = new Map($subcategories.map((c) => [c.id, c.name]));
   $: categoryColors = new Map($subcategories.map((c) => [c.id, c.color]));
-  $: categoryGroups = $topLevelCategories;
 
   let filterText = '';
   $: needle = filterText.trim().toLowerCase();
@@ -204,11 +202,9 @@
       bind:value={newName}
       required
     />
-    <Combobox
+    <CategoryPicker
       label="Merchant category"
       noneLabel="No category"
-      items={$subcategories}
-      groups={categoryGroups}
       value={newCategoryId}
       on:change={(event) => (newCategoryId = event.detail)}
     />
@@ -340,29 +336,50 @@
             <div class="item">
               {#if editingId === merchant.id}
                 <!-- Edit mode -->
-                <form class="edit-row" on:submit|preventDefault={handleSave}>
-                  <input
-                    type="text"
-                    value={editName}
-                    on:input={(event) => (editName = event.target.value)}
-                    required
-                    on:keydown={(event) => {
-                      if (event.key === 'Escape') cancelEdit();
-                    }}
-                  />
-                  <Combobox
-                    label="Merchant category"
-                    noneLabel="No category"
-                    items={$subcategories}
-                    groups={categoryGroups}
-                    value={editCategoryId}
-                    on:change={(event) => (editCategoryId = event.detail)}
-                  />
-                  <input type="color" bind:value={editColor} />
-                  <Button type="submit" prominence="primary">Save</Button>
-                  <Button prominence="secondary" on:click={cancelEdit}
-                    >Cancel</Button
-                  >
+                <form
+                  class="edit-row merchant-edit-card"
+                  on:submit|preventDefault={handleSave}
+                >
+                  <div class="merchant-edit-color">
+                    <label for="merchant-color-{merchant.id}">Color</label>
+                    <input
+                      id="merchant-color-{merchant.id}"
+                      type="color"
+                      bind:value={editColor}
+                    />
+                  </div>
+                  <div class="merchant-edit-details">
+                    <label for="merchant-name-{merchant.id}">Description</label>
+                    <input
+                      id="merchant-name-{merchant.id}"
+                      type="text"
+                      value={editName}
+                      on:input={(event) => (editName = event.target.value)}
+                      required
+                      on:keydown={(event) => {
+                        if (event.key === 'Escape') cancelEdit();
+                      }}
+                    />
+                    <label for="merchant-category-{merchant.id}">Category</label
+                    >
+                    <CategoryPicker
+                      id="merchant-category-{merchant.id}"
+                      label="Merchant category"
+                      noneLabel="No category"
+                      value={editCategoryId}
+                      on:change={(event) => (editCategoryId = event.detail)}
+                    />
+                  </div>
+                  <div class="merchant-edit-actions">
+                    <Button
+                      prominence="urgent"
+                      on:click={() => handleDelete(merchant.id)}>Delete</Button
+                    >
+                    <Button prominence="secondary" on:click={cancelEdit}
+                      >Cancel</Button
+                    >
+                    <Button type="submit" prominence="primary">Save</Button>
+                  </div>
                 </form>
               {:else}
                 <!-- Display mode -->
@@ -398,12 +415,6 @@
                   <div class="card-side">
                     <div class="card-actions">
                       <Button on:click={() => startEdit(merchant)}>Edit</Button>
-                      <Button
-                        prominence="urgent"
-                        on:click={() => handleDelete(merchant.id)}
-                      >
-                        Delete
-                      </Button>
                     </div>
                   </div>
                 </div>
