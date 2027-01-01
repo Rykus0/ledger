@@ -222,16 +222,20 @@ export const undatedTxs = derived(
     filterCategory,
     filterMerchant,
     effectiveTags,
+    categories,
     searchQuery,
     filterAccounts,
   ],
-  ([$txs, $category, $merchant, $tags, $q, $accounts]) => {
+  ([$txs, $category, $merchant, $tags, $categories, $q, $accounts]) => {
     const q = $q.toLowerCase();
     return $txs.filter((tx) => {
       // Category filter
       if ($category === 'uncategorized') {
         if (!isUncategorized(tx.id, $tags)) return false;
-      } else if ($category && !hasCategoryId(tx.id, $category.id, $tags)) {
+      } else if (
+        $category &&
+        !hasCategoryId(tx.id, $category.id, $tags, $categories)
+      ) {
         return false;
       }
 
@@ -680,8 +684,17 @@ export async function bulkTagTx(categoryId) {
 }
 
 // Helper to check if transaction has category
-function hasCategoryId(txId, categoryId, tags) {
+function hasCategoryId(txId, categoryId, tags, allCategories) {
   const catIds = new Set(getTxTags(txId, tags));
+  const selected = allCategories.find((category) => category.id === categoryId);
+  if (selected?.parentId == null) {
+    const subcategoryIds = new Set(
+      allCategories
+        .filter((category) => category.parentId === categoryId)
+        .map((category) => category.id)
+    );
+    return [...catIds].some((id) => subcategoryIds.has(id));
+  }
   return catIds.has(categoryId);
 }
 

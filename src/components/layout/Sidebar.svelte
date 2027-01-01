@@ -2,6 +2,7 @@
   export let open = false;
   import { view, navigate } from '../../stores/nav.js';
   import {
+    topLevelCategories,
     subcategories,
     availableYears,
     accounts,
@@ -31,6 +32,14 @@
     num: index + 1,
     name,
   }));
+
+  function isTopCategoryActive(category) {
+    if (!$filterCategory || $filterCategory === 'uncategorized') return false;
+    return (
+      $filterCategory.id === category.id ||
+      $filterCategory.parentId === category.id
+    );
+  }
 </script>
 
 <aside id="sidebar" class:open>
@@ -146,13 +155,48 @@
       class:active={$filterCategory === 'uncategorized'}
       on:click={() => filterCategory.set('uncategorized')}>Uncategorized</button
     >
-    {#each $subcategories.toSorted( (a, b) => a.name.localeCompare(b.name) ) as c (c.id)}
+    {#each $topLevelCategories as category (category.id)}
       <button
         class="chip"
-        class:active={$filterCategory === c}
-        on:click={() => filterCategory.set(c)}>{c.name}</button
+        class:active={isTopCategoryActive(category)}
+        on:click={() => filterCategory.set(category)}>{category.name}</button
       >
     {/each}
+
+    {#if $filterCategory && $filterCategory !== 'uncategorized'}
+      {@const selectedCategory =
+        $filterCategory.parentId == null
+          ? $filterCategory
+          : $topLevelCategories.find(
+              (category) => category.id === $filterCategory.parentId
+            )}
+      {@const childCategories = $subcategories.filter(
+        (category) => category.parentId === selectedCategory?.id
+      )}
+      {#if selectedCategory && childCategories.length > 0}
+        <div class="subcategory-filter">
+          <p class="filter-label subcategory-filter-label">
+            {selectedCategory.name} subcategories
+          </p>
+          <button
+            class="chip subcategory-chip"
+            class:active={$filterCategory?.id === selectedCategory.id}
+            on:click={() => filterCategory.set(selectedCategory)}
+          >
+            All
+          </button>
+          {#each childCategories as category (category.id)}
+            <button
+              class="chip subcategory-chip"
+              class:active={$filterCategory?.id === category.id}
+              on:click={() => filterCategory.set(category)}
+            >
+              {category.name}
+            </button>
+          {/each}
+        </div>
+      {/if}
+    {/if}
 
     <p class="filter-label">Merchant</p>
     <MerchantPicker />
