@@ -1,7 +1,7 @@
 <script>
   import {
     reportTxs,
-    categories,
+    subcategories,
     merchants,
     effectiveTags,
     summary,
@@ -61,7 +61,7 @@
       <h3>By Category</h3>
       <SpendingByCategory
         txs={$reportTxs}
-        cats={$categories}
+        cats={$subcategories}
         tags={$effectiveTags}
       />
     </div>

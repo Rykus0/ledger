@@ -3,7 +3,7 @@
     sortedTxs,
     sortColumn,
     sortDirection,
-    categories,
+    subcategories,
     merchants,
     directTags,
     setTransfer,
@@ -13,7 +13,6 @@
     tagTx,
     untagTx,
     reassignMerchant,
-    addCategory,
     addMerchant,
   } from '../../stores/data.js';
   import { usd } from '../../lib/format.js';
@@ -48,6 +47,11 @@
   function automaticHint(tx) {
     if (tx.transferOverride !== undefined) return '';
     return tx.type === 'TRANSFER' ? ' (is a transfer)' : ' (not a transfer)';
+  }
+
+  function categoryNoneLabel(direct, merchant) {
+    if (!direct) return '';
+    return merchant?.categoryId ? 'Use the merchant’s category' : 'No category';
   }
 </script>
 
@@ -96,7 +100,7 @@
       </thead>
       <tbody>
         {#each $sortedTxs as tx (tx.id)}
-          {@const txCats = getCatsForTx(tx.id, $effectiveTags, $categories)}
+          {@const txCats = getCatsForTx(tx.id, $effectiveTags, $subcategories)}
           {@const txMerchant = $merchants.find((m) => m.id === tx.merchantId)}
           <tr
             class:selected={selectedTx === tx.id}
@@ -171,16 +175,11 @@
                       <Combobox
                         id="category-{tx.id}"
                         label="Category"
-                        noneLabel={!direct
-                          ? ''
-                          : txMerchant?.categoryId
-                            ? 'Use the merchant’s category'
-                            : 'No category'}
-                        items={$categories}
+                        noneLabel={categoryNoneLabel(direct, txMerchant)}
+                        items={$subcategories}
                         value={direct?.categoryId ??
                           txMerchant?.categoryId ??
                           null}
-                        create={(name) => addCategory(name)}
                         on:change={(event) =>
                           event.detail === null
                             ? untagTx(tx.id)

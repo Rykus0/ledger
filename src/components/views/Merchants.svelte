@@ -2,14 +2,13 @@
   import {
     merchants,
     transactions,
-    categories,
+    subcategories,
     filteredTxs,
     reportTxs,
     hasActiveFilters,
     drillDown,
   } from '../../stores/data.js';
   import {
-    addCategory,
     addMerchant,
     updateMerchant,
     removeMerchant,
@@ -30,8 +29,8 @@
   let newCategoryId = null;
   let editCategoryId = null;
 
-  $: categoryNames = new Map($categories.map((c) => [c.id, c.name]));
-  $: categoryColors = new Map($categories.map((c) => [c.id, c.color]));
+  $: categoryNames = new Map($subcategories.map((c) => [c.id, c.name]));
+  $: categoryColors = new Map($subcategories.map((c) => [c.id, c.color]));
 
   let filterText = '';
   $: needle = filterText.trim().toLowerCase();
@@ -149,9 +148,8 @@
     <Combobox
       label="Merchant category"
       noneLabel="No category"
-      items={$categories}
+      items={$subcategories}
       value={newCategoryId}
-      create={(name) => addCategory(name)}
       on:change={(event) => (newCategoryId = event.detail)}
     />
     <input type="color" bind:value={newColor} />
@@ -271,9 +269,8 @@
                   <Combobox
                     label="Merchant category"
                     noneLabel="No category"
-                    items={$categories}
+                    items={$subcategories}
                     value={editCategoryId}
-                    create={(name) => addCategory(name)}
                     on:change={(event) => (editCategoryId = event.detail)}
                   />
                   <input type="color" bind:value={editColor} />

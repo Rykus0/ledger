@@ -33,6 +33,26 @@ function addDefaultAccount(data) {
   }
 }
 
+function addCategoryHierarchy(data) {
+  if (!data.categories?.length) return;
+  const hasHierarchy = data.categories.some(
+    (category) => category.parentId !== undefined
+  );
+  if (hasHierarchy) return;
+
+  const parentId =
+    Math.max(0, ...data.categories.map((category) => category.id)) + 1;
+  data.categories.push({
+    id: parentId,
+    name: 'Previously Used',
+    color: '#888888',
+    parentId: null,
+  });
+  for (const category of data.categories) {
+    if (category.id !== parentId) category.parentId = parentId;
+  }
+}
+
 /** Parse and validate a backup file. Throws with a readable message. */
 export function parseBackup(text) {
   let backup;
@@ -51,6 +71,7 @@ export function parseBackup(text) {
   if (backup.data) {
     backup.data.recurring ??= [];
     addDefaultAccount(backup.data);
+    addCategoryHierarchy(backup.data);
   }
   const complete = STORES.every(
     (store) =>

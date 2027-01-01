@@ -2,7 +2,7 @@
   export let open = false;
   import { view, navigate } from '../../stores/nav.js';
   import {
-    categories,
+    subcategories,
     availableYears,
     accounts,
     filterAccounts,
@@ -146,7 +146,7 @@
       class:active={$filterCategory === 'uncategorized'}
       on:click={() => filterCategory.set('uncategorized')}>Uncategorized</button
     >
-    {#each $categories.toSorted((a, b) => a.name > b.name) as c (c.id)}
+    {#each $subcategories.toSorted( (a, b) => a.name.localeCompare(b.name) ) as c (c.id)}
       <button
         class="chip"
         class:active={$filterCategory === c}

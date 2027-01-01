@@ -38,6 +38,12 @@ import { extractMerchant } from '../lib/parse.js';
 
 export const transactions = writable([]); // Initialize with empty array to ensure iterability
 export const categories = writable([]);
+export const topLevelCategories = derived(categories, ($categories) =>
+  $categories.filter((category) => category.parentId == null)
+);
+export const subcategories = derived(categories, ($categories) =>
+  $categories.filter((category) => category.parentId != null)
+);
 export const merchants = writable([]);
 export const recurring = writable([]);
 export const accounts = writable([]);
@@ -636,8 +642,8 @@ export function getTransactionsForUpload(uploadId) {
 }
 
 // ── Categories ───────────────────────────────────────────────────────
-export async function addCategory(name, color) {
-  const id = await databaseAddCategory(name, color);
+export async function addCategory(name, color, parentId = null) {
+  const id = await databaseAddCategory(name, color, parentId);
   await loadAll();
   return id;
 }
@@ -647,8 +653,8 @@ export async function removeCategory(id) {
   await loadAll();
 }
 
-export async function updateCategory(id, name, color) {
-  await databaseUpdateCategory(id, name, color);
+export async function updateCategory(id, name, color, parentId = null) {
+  await databaseUpdateCategory(id, name, color, parentId);
   await loadAll();
 }
 

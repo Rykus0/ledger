@@ -1,16 +1,15 @@
 import { derived } from 'svelte/store';
 import {
-  addCategory,
   addMerchant,
   bulkTagTx,
   bulkMerchantTx,
-  categories,
+  subcategories,
   merchants,
 } from '../stores/data.js';
 
 export const actions = derived(
-  [categories, merchants],
-  ([$categories, $merchants]) => [
+  [subcategories, merchants],
+  ([$subcategories, $merchants]) => [
     {
       label: 'Set Category',
       handler: async (event) => {
@@ -29,8 +28,7 @@ export const actions = derived(
             type: 'combobox',
             label: 'Select category',
             name: 'categoryId',
-            items: $categories,
-            create: (name) => addCategory(name),
+            items: $subcategories,
             required: true,
           },
         ],

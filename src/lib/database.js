@@ -3,8 +3,27 @@ import { generateRandomColor } from './format.js';
 import { STORES } from './backup.js';
 
 const DB_NAME = 'ledger';
-const DB_VERSION = 7;
+// v8: Categories can contain subcategories. Existing categories become
+// subcategories of a "Previously Used" top-level category.
+const DB_VERSION = 8;
 let _database = null;
+
+async function migrateCategoryHierarchy(upgradeTx) {
+  const categories = upgradeTx.objectStore('categories');
+  const existingCategories = await categories.getAll();
+  let migrationName = 'Previously Used';
+  if (existingCategories.some((category) => category.name === migrationName)) {
+    migrationName = 'Previously Used Categories';
+  }
+  const parentId = await categories.add({
+    name: migrationName,
+    color: generateRandomColor(),
+    parentId: null,
+  });
+  for (const category of existingCategories) {
+    await categories.put({ ...category, parentId });
+  }
+}
 
 export async function resetDatabase() {
   if (_database) {
@@ -96,6 +115,11 @@ export async function getDB() {
           }
         }
       }
+
+      // ── v8: Category hierarchy ───────────────────────────────────────
+      if (oldVersion < 8) {
+        await migrateCategoryHierarchy(upgradeTx);
+      }
     },
   });
   return _database;
@@ -145,41 +169,60 @@ export async function getCategories() {
   return database.getAll('categories');
 }
 
-export async function addCategory(name, color = generateRandomColor()) {
+export async function addCategory(
+  name,
+  color = generateRandomColor(),
+  parentId = null
+) {
   const database = await getDB();
-  return database.add('categories', { name, color });
+  return database.add('categories', { name, color, parentId });
 }
 
-// One transaction, so no merchant is left pointing at a deleted category
+// Deleting a top-level category also deletes its subcategories.
 export async function deleteCategory(id) {
   const database = await getDB();
   const t = database.transaction(
     ['tags', 'categories', 'merchants'],
     'readwrite'
   );
-  const index = t.objectStore('tags').index('by_category');
-  let c = await index.openCursor(IDBKeyRange.only(id));
-  while (c) {
-    await c.delete();
-    c = await c.continue();
+  const categoryStore = t.objectStore('categories');
+  const category = await categoryStore.get(id);
+  const allCategories = await categoryStore.getAll();
+  const deleteIds = new Set(
+    category?.parentId == null
+      ? [
+          id,
+          ...allCategories
+            .filter((candidate) => candidate.parentId === id)
+            .map((candidate) => candidate.id),
+        ]
+      : [id]
+  );
+  const tagIndex = t.objectStore('tags').index('by_category');
+  for (const deleteId of deleteIds) {
+    let cursor = await tagIndex.openCursor(IDBKeyRange.only(deleteId));
+    while (cursor) {
+      await cursor.delete();
+      cursor = await cursor.continue();
+    }
   }
 
   const merchantStore = t.objectStore('merchants');
   for (const merchant of await merchantStore.getAll()) {
-    if (merchant.categoryId === id) {
+    if (deleteIds.has(merchant.categoryId)) {
       await merchantStore.put({ ...merchant, categoryId: null });
     }
   }
-  await t.objectStore('categories').delete(id);
+  for (const deleteId of deleteIds) await categoryStore.delete(deleteId);
   await t.done;
 }
 
-export async function updateCategory(id, name, color) {
+export async function updateCategory(id, name, color, parentId = null) {
   const database = await getDB();
   const tx = database.transaction(['categories'], 'readwrite');
   const store = tx.objectStore('categories');
-  const category = { id, name, color };
-  await store.put(category);
+  const existing = await store.get(id);
+  await store.put({ ...existing, id, name, color, parentId });
   await tx.done;
 }
 
