@@ -16,6 +16,7 @@
   import { parseBackup } from '../../lib/backup.js';
   import ColumnMapping from '../ui/ColumnMapping.svelte';
   import Accounts from '../ui/Accounts.svelte';
+  import Alert from '../ui/Alert.svelte';
   import { getUploadDateRange } from '../../lib/format.js';
 
   let dragging = false;
@@ -239,17 +240,45 @@
     {/key}
   {/if}
 
+  <Accounts />
+
   <section class="backup">
     <h3>Backup &amp; Restore</h3>
-    <p class="muted hint">
-      Clearing browser data deletes everything in Ledger. Save a backup file
-      regularly and keep it somewhere private: it is not encrypted.
-    </p>
+    <Alert variant="warning" title="Protect your Ledger data">
+      <p>
+        Clearing browser data deletes everything in Ledger. Save a backup file
+        regularly and keep it somewhere private: it is not encrypted.
+      </p>
+    </Alert>
     <div class="backup-actions">
-      <button class="file-btn" disabled={busy} on:click={downloadBackup}>
+      <button
+        class="file-btn backup-action"
+        disabled={busy}
+        on:click={downloadBackup}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            d="M12 3v12m-5-5 5 5 5-5M5 15v5h14v-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
         Download backup
       </button>
-      <label class="file-btn">
+      <label class="file-btn backup-action">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            d="M12 21V9m-5 5 5-5 5 5M5 9V4h14v5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
         Restore from file…
         <input
           type="file"
@@ -264,8 +293,6 @@
       <p class="status" role="status">{backupStatus}</p>
     {/if}
   </section>
-
-  <Accounts />
 
   <!-- Upload history -->
   <div class="upload-list">

@@ -587,6 +587,21 @@ button.desc-toggle {
   display: inline-flex;
   align-items: center;
 }
+.backup-actions {
+  align-items: stretch;
+}
+.backup-action {
+  flex: 1;
+  min-height: 96px;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s2);
+  text-align: center;
+}
+.backup-action svg {
+  width: 32px;
+  height: 32px;
+}
 .bulk-actions {
   position: relative;
 }
