@@ -125,20 +125,19 @@ export function extractMerchant(description) {
   // Remove patterns like " #123", " (REF", " - ", etc.
   let merchant = desc
     .replace(
-      /^(DBT|REC|POS|DDA|PMT)\s+(CRD|POS|DEB|RTN|SPE)\s+[0-9a-z]+\s+[0-9a-z]+\s+/iu,
+      /^(DBT|REC|POS|DDA|PMT)\s+(CRD|POS|DEB|RTN|SPE|DEBIT|CREDIT)\s+[0-9a-z]+\s+[0-9a-z]+\s+/iu,
       ''
     ) // Replace transaction type and codes
     .replaceAll(/(pietrosanti|jessica|thomas)/gi, '') // remove customer names
-    .replace(
-      // eslint-disable-next-line sonarjs/slow-regex
-      /\w+\s+[a-z]{2}\s+\d+.*\s+(ave|dr|st|rd|tpk|hwy|avenue|road|pl|street|)(\s[news])?\b/i,
-      ''
-    ) // remove addresses
-    .replace(/\s#\d+/u, '') // Remove " #123..." (store numbers)
+    // eslint-disable-next-line sonarjs/slow-regex
+    .replace(/\s+(?:#|store)\s*\d+\b/iu, '') // Remove " #123..." (store numbers)
     .replace(/\s\(REF/u, '') // Remove " (REF...)"
-    .replace(/\s-\s.*/u, '') // Remove " - ..." (trailing descriptors)
     .replace(/\s\d+$/u, '') // Remove trailing digits
     .trim();
+
+  const descriptorIndex = merchant.indexOf(' - ');
+  if (descriptorIndex !== -1)
+    merchant = merchant.slice(0, descriptorIndex).trim();
 
   // Clean up common patterns
   merchant = merchant
@@ -152,6 +151,36 @@ export function extractMerchant(description) {
   merchant = toTitleCase(merchant);
 
   return merchant;
+}
+
+export function merchantNameKey(value) {
+  return normalizeWords(value)
+    .filter(
+      (word) =>
+        ![
+          'at',
+          'card',
+          'com',
+          'company',
+          'corp',
+          'inc',
+          'llc',
+          'online',
+          'payment',
+          'store',
+          'the',
+        ].includes(word)
+    )
+    .join(' ');
+}
+
+function normalizeWords(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
 }
 
 function toTitleCase(value) {

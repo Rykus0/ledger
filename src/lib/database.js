@@ -292,8 +292,26 @@ export async function updateMerchant(id, name, color, categoryId) {
   const tx = database.transaction(['merchants'], 'readwrite');
   const store = tx.objectStore('merchants');
   const existing = await store.get(id);
+  const previousName = existing.name?.trim();
+  const aliases = [...new Set(existing.aliases || [])];
+  if (
+    previousName &&
+    previousName !== name &&
+    !aliases.includes(previousName)
+  ) {
+    aliases.push(previousName);
+  }
   // Keep originalName and any other stored fields; imports match on them
-  await store.put({ ...existing, id, name, color, categoryId });
+  await store.put({ ...existing, id, name, color, categoryId, aliases });
+  await tx.done;
+}
+
+export async function setMerchantCategory(id, categoryId) {
+  const database = await getDB();
+  const tx = database.transaction('merchants', 'readwrite');
+  const merchant = await tx.store.get(id);
+  if (!merchant) throw new Error('Merchant no longer exists.');
+  await tx.store.put({ ...merchant, categoryId });
   await tx.done;
 }
 

@@ -15,6 +15,7 @@ import {
   getMerchants,
   addMerchant as databaseAddMerchant,
   updateMerchant as databaseUpdateMerchant,
+  setMerchantCategory as databaseSetMerchantCategory,
   deleteMerchant as databaseDeleteMerchant,
   mergeMerchants as databaseMergeMerchants,
   updateTransactionMerchant,
@@ -34,7 +35,8 @@ import {
 import { classify, countable } from '../lib/transfers.js';
 import { serializeBackup } from '../lib/backup.js';
 import { navigate, saveState, restored } from './nav.js';
-import { extractMerchant } from '../lib/parse.js';
+import { extractMerchant, merchantNameKey } from '../lib/parse.js';
+import { inferCategoryId } from '../lib/categorization.js';
 
 export const transactions = writable([]); // Initialize with empty array to ensure iterability
 export const categories = writable([]);
@@ -426,11 +428,18 @@ export async function loadAll() {
     filterAccounts.update((selected) =>
       selected.filter((id) => accts.some((a) => a.id === id))
     );
-    transactions.set(classify(txs, accts));
+    const categorized = await backfillAutomaticCategories({
+      transactions: txs,
+      categories: cats,
+      tags: tgs,
+      merchants: mercs,
+    });
+
+    transactions.set(classify(categorized.transactions, accts));
     categories.set(cats);
-    tags.set(tgs);
+    tags.set(categorized.tags);
     uploads.set(ups);
-    merchants.set(mercs);
+    merchants.set(categorized.merchants);
     recurring.set(await getRecurring());
 
     // A selected year with no data left would hide everything with no chip to clear it
@@ -520,26 +529,27 @@ export async function importCSV(rows, fileName, accountId) {
   const existingMap = await knownMerchantNames();
 
   for (const name of merchantNames) {
-    if (existingMap.has(name)) {
-      merchantMap.set(name, existingMap.get(name));
-    } else {
-      const id = await databaseAddMerchant(name);
-      merchantMap.set(name, id);
-    }
+    merchantMap.set(name, await findOrCreateMerchant(name, existingMap));
   }
 
   // Assign merchantId to each transaction
   for (const tx of normalized) {
     const merchantName = extractMerchant(tx.description);
-    tx.merchantId =
-      merchantName && merchantMap.has(merchantName)
-        ? merchantMap.get(merchantName)
-        : null;
+    tx.merchantId = merchantName
+      ? (merchantMap.get(merchantName) ??
+        existingMap.get(merchantNameKey(merchantName)) ??
+        null)
+      : null;
   }
 
   await insertTransactions(normalized);
   await loadAll();
   return { added: normalized.length, skipped };
+}
+
+async function findOrCreateMerchant(name, knownMerchants) {
+  const id = knownMerchants.get(merchantNameKey(name));
+  return id ?? databaseAddMerchant(name);
 }
 
 // Balance is left out so a restated running balance can't hide a duplicate
@@ -575,14 +585,18 @@ async function knownMerchantNames() {
   const existingMerchants = await getMerchants();
   const existingMap = new Map();
 
-  for (const m of existingMerchants) existingMap.set(m.name, m.id);
+  for (const m of existingMerchants) {
+    existingMap.set(merchantNameKey(m.name), m.id);
+  }
   const history = await getTransactions();
   for (const [name, id] of recoverNames(existingMerchants, history)) {
-    existingMap.set(name, id);
+    existingMap.set(merchantNameKey(name), id);
   }
   // Set last so a remembered name wins over another merchant's current name
   for (const m of existingMerchants) {
-    for (const name of rememberedNames(m)) existingMap.set(name, m.id);
+    for (const name of rememberedNames(m)) {
+      existingMap.set(merchantNameKey(name), m.id);
+    }
   }
 
   return existingMap;
@@ -669,8 +683,132 @@ export async function updateCategory(id, name, color, parentId = null) {
 // ── Tagging ──────────────────────────────────────────────────────────
 export async function tagTx(txId, categoryId) {
   await databaseTag(txId, categoryId);
+  await learnMerchantCategory(txId, categoryId);
   const all = await getAllTags();
   tags.set(all);
+}
+
+async function learnMerchantCategory(txId, categoryId) {
+  const tx = get(transactions).find((item) => item.id === txId);
+  if (!tx?.merchantId || categoryId == null) return;
+
+  const merchant = get(merchants).find((item) => item.id === tx.merchantId);
+  if (!merchant || merchant.categoryId != null) return;
+
+  await databaseSetMerchantCategory(merchant.id, categoryId);
+  merchants.update((items) =>
+    items.map((item) =>
+      item.id === merchant.id ? { ...item, categoryId } : item
+    )
+  );
+}
+
+async function backfillAutomaticCategories({
+  transactions,
+  categories,
+  tags,
+  merchants,
+}) {
+  const directByTx = new Map();
+  for (const tag of tags) directByTx.set(tag.txId, tag.categoryId);
+
+  const learnedCategories = learnMerchantCategories(transactions, directByTx);
+
+  const updatedMerchants = merchants.map((merchant) => {
+    if (merchant.categoryId != null) return merchant;
+
+    const learned = learnedCategories.get(merchant.id);
+    if (learned != null) return { ...merchant, categoryId: learned };
+
+    const categoryId = inferCategoryId({
+      description: '',
+      merchantName: [
+        merchant.name,
+        merchant.originalName,
+        ...(merchant.aliases ?? []),
+      ]
+        .filter(Boolean)
+        .join(' '),
+      categories,
+    });
+    return categoryId == null ? merchant : { ...merchant, categoryId };
+  });
+
+  const updatedTags = [...tags];
+  const merchantById = new Map(
+    updatedMerchants.map((merchant) => [merchant.id, merchant])
+  );
+  inferTransactionCategories({
+    transactions,
+    categories,
+    merchantById,
+    directByTx,
+    updatedTags,
+  });
+
+  for (const merchant of updatedMerchants) {
+    const existing = merchants.find((item) => item.id === merchant.id);
+    if (merchant.categoryId !== existing?.categoryId) {
+      await databaseSetMerchantCategory(merchant.id, merchant.categoryId);
+    }
+  }
+
+  const existingTagKeys = new Set(tags.map((tag) => tag.txId));
+  for (const tag of updatedTags) {
+    if (!existingTagKeys.has(tag.txId)) {
+      await databaseTag(tag.txId, tag.categoryId);
+    }
+  }
+
+  return {
+    transactions,
+    tags: updatedTags,
+    merchants: updatedMerchants,
+  };
+}
+
+function learnMerchantCategories(transactions, directByTx) {
+  const countsByMerchant = new Map();
+  for (const tx of transactions) {
+    if (!tx.merchantId || !directByTx.has(tx.id)) continue;
+    const counts = countsByMerchant.get(tx.merchantId) ?? new Map();
+    const categoryId = directByTx.get(tx.id);
+    counts.set(categoryId, (counts.get(categoryId) ?? 0) + 1);
+    countsByMerchant.set(tx.merchantId, counts);
+  }
+
+  const learned = new Map();
+  for (const [merchantId, counts] of countsByMerchant) {
+    const ordered = [...counts].toSorted((a, b) => b[1] - a[1]);
+    if (ordered.length === 1 || ordered[0][1] > ordered[1][1]) {
+      learned.set(merchantId, ordered[0][0]);
+    }
+  }
+  return learned;
+}
+
+function inferTransactionCategories({
+  transactions,
+  categories,
+  merchantById,
+  directByTx,
+  updatedTags,
+}) {
+  for (const tx of transactions) {
+    if (directByTx.has(tx.id)) continue;
+    const merchant = merchantById.get(tx.merchantId);
+    if (merchant?.categoryId != null) continue;
+
+    const categoryId = inferCategoryId({
+      description: tx.description,
+      merchantName: merchant?.name ?? '',
+      categories,
+    });
+    if (categoryId == null) continue;
+
+    updatedTags.push({ txId: tx.id, categoryId });
+    directByTx.set(tx.id, categoryId);
+  }
 }
 
 export async function untagTx(txId) {
