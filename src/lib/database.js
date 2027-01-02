@@ -5,7 +5,8 @@ import { STORES } from './backup.js';
 const DB_NAME = 'ledger';
 // v8: Categories can contain subcategories. Existing categories become
 // subcategories of a "Previously Used" top-level category.
-const DB_VERSION = 8;
+// v9: Subcategory names are unique within a parent, not globally.
+const DB_VERSION = 9;
 let _database = null;
 
 async function migrateCategoryHierarchy(upgradeTx) {
@@ -119,6 +120,15 @@ export async function getDB() {
       // ── v8: Category hierarchy ───────────────────────────────────────
       if (oldVersion < 8) {
         await migrateCategoryHierarchy(upgradeTx);
+      }
+
+      // ── v9: Parent-aware category name uniqueness ────────────────────
+      if (oldVersion < 9) {
+        const categories = upgradeTx.objectStore('categories');
+        categories.deleteIndex('by_name');
+        categories.createIndex('by_name_parent', ['name', 'parentId'], {
+          unique: true,
+        });
       }
     },
   });
