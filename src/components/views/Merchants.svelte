@@ -196,6 +196,7 @@
 
   <!-- Add new merchant -->
   <form class="form merchant-form" on:submit|preventDefault={handleAdd}>
+    <input type="color" bind:value={newColor} />
     <input
       type="text"
       placeholder="Merchant name"
@@ -208,7 +209,6 @@
       value={newCategoryId}
       on:change={(event) => (newCategoryId = event.detail)}
     />
-    <input type="color" bind:value={newColor} />
     <Button type="submit" prominence="primary">Add Merchant</Button>
   </form>
 

@@ -139,16 +139,13 @@
   <h2>Categories</h2>
 
   <form class="create-form" on:submit|preventDefault={createCategory}>
+    <input type="color" aria-label="color" bind:value={categoryColor} />
     <input
       bind:value={categoryName}
       placeholder="Category name…"
       class="name-input"
       required
     />
-    <label class="color-wrap">
-      <input type="color" bind:value={categoryColor} />
-      <span class="muted">Color</span>
-    </label>
     <button type="submit" class="primary">Add Category</button>
   </form>
 
@@ -200,6 +197,7 @@
               class="cat-row edit-mode"
               on:submit|preventDefault={saveCategory}
             >
+              <input type="color" bind:value={editColor} />
               <input
                 bind:value={editName}
                 aria-label="Category name"
@@ -208,7 +206,6 @@
                   if (event.key === 'Escape') editingId = null;
                 }}
               />
-              <input type="color" bind:value={editColor} />
               <Button type="submit" prominence="primary">Save</Button>
               <Button on:click={() => (editingId = null)}>Cancel</Button>
             </form>
@@ -232,6 +229,7 @@
             class="subcategory-add"
             on:submit|preventDefault={() => createSubcategory(category.id)}
           >
+            <input type="color" bind:value={subcategoryColor} />
             <input
               value={subcategoryNames[category.id] ?? ''}
               placeholder="New subcategory…"
@@ -240,10 +238,6 @@
               required
               on:input={(event) => setSubcategoryName(category.id, event)}
             />
-            <label class="color-wrap">
-              <input type="color" bind:value={subcategoryColor} />
-              <span class="muted">Color</span>
-            </label>
             <button type="submit" class="primary">Add</button>
           </form>
 
@@ -256,6 +250,7 @@
                   class="cat-row edit-mode subcategory-row"
                   on:submit|preventDefault={saveCategory}
                 >
+                  <input type="color" bind:value={editColor} />
                   <input
                     bind:value={editName}
                     aria-label="Subcategory name"
@@ -269,7 +264,6 @@
                       <option value={parent.id}>{parent.name}</option>
                     {/each}
                   </select>
-                  <input type="color" bind:value={editColor} />
                   <Button type="submit" prominence="primary">Save</Button>
                   <Button on:click={() => (editingId = null)}>Cancel</Button>
                 </form>
